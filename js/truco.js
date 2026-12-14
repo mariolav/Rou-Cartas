@@ -10,6 +10,8 @@
 (function () {
   const TARGET_SCORE = 30;
   const TRUCO_NAMES = ['', 'Truco', 'Retruco', 'Vale 4'];
+  const NAMES_2P = ['Vos', 'IA'];
+  const NAMES_4P = ['Vos', 'IA Oeste', 'IA Norte', 'IA Este'];
 
   // Base Piezas hierarchy (when none of them is the Muestra)
   const BASE_PIEZAS = [
@@ -22,9 +24,12 @@
 
   const s = {
     stageEl: null,
+    playerCount: 2, // 2 or 4 (parejas: 0 & 2 vs 1 & 3)
     players: [
-      { id: 0, name: 'Vos', isAI: false, hand: [], initialHand: [], playedCards: [] },
-      { id: 1, name: 'IA',  isAI: true,  hand: [], initialHand: [], playedCards: [] }
+      { id: 0, name: 'Vos',      isAI: false, team: 0, hand: [], initialHand: [], playedCards: [] },
+      { id: 1, name: 'IA Oeste', isAI: true,  team: 1, hand: [], initialHand: [], playedCards: [] },
+      { id: 2, name: 'IA Norte', isAI: true,  team: 0, hand: [], initialHand: [], playedCards: [] },
+      { id: 3, name: 'IA Este',  isAI: true,  team: 1, hand: [], initialHand: [], playedCards: [] }
     ],
     scores: [0, 0],
     manoIndex: 0,
@@ -33,9 +38,9 @@
     piezasMap: new Map(),
     reyReplacedValue: null,
     tricks: [
-      { cards: [null, null], winner: null },
-      { cards: [null, null], winner: null },
-      { cards: [null, null], winner: null }
+      { cards: [], winner: null }, // cards: [{ playerIdx, card }]
+      { cards: [], winner: null },
+      { cards: [], winner: null }
     ],
     currentTrick: 0,
     turnIndex: 0,
@@ -70,11 +75,37 @@
       pending: false
     },
     statusHTML: 'Tu turno — juega una carta o canta.',
-    aiSpeech: '',
-    speechTimer: null,
+    speeches: {},
+    speechTimers: {},
     aiBusy: false,
     aiTimer: null
   };
+
+  function activePlayers() {
+    return s.players.slice(0, s.playerCount);
+  }
+
+  function teamOf(playerIdx) {
+    return s.playerCount === 4 ? (playerIdx % 2) : playerIdx;
+  }
+
+  function teamLabel(teamIdx) {
+    if (s.playerCount === 4) return teamIdx === 0 ? 'Nosotros (Vos+N)' : 'Ellos (O+E)';
+    return teamIdx === 0 ? 'Vos' : 'IA';
+  }
+
+  function partnerOf(playerIdx) {
+    if (s.playerCount !== 4) return null;
+    return (playerIdx + 2) % 4;
+  }
+
+  function syncPlayerNames() {
+    for (let i = 0; i < 4; i++) {
+      s.players[i].name = s.playerCount === 4 ? NAMES_4P[i] : (NAMES_2P[i] || `IA ${i}`);
+      s.players[i].isAI = i !== 0;
+      s.players[i].team = teamOf(i);
+    }
+  }
 
   /* ---- Rules Helpers ---- */
   function buildPiezasMap(muestra) {
@@ -176,46 +207,48 @@
 
   function clearTimers() {
     clearTimeout(s.aiTimer);
-    clearTimeout(s.speechTimer);
+    Object.values(s.speechTimers).forEach(clearTimeout);
+    s.speechTimers = {};
+    s.speeches = {};
     s.aiBusy = false;
   }
 
-  function showAISpeech(text) {
-    s.aiSpeech = text;
-    const el = document.getElementById('truco-ai-speech');
+  function showSpeech(playerIdx, text) {
+    s.speeches[playerIdx] = text;
+    const el = document.getElementById(`truco-speech-${playerIdx}`);
     if (el) {
       el.textContent = text;
       el.classList.remove('hidden');
     }
-    clearTimeout(s.speechTimer);
-    s.speechTimer = setTimeout(() => {
-      s.aiSpeech = '';
-      const bubble = document.getElementById('truco-ai-speech');
+    clearTimeout(s.speechTimers[playerIdx]);
+    s.speechTimers[playerIdx] = setTimeout(() => {
+      delete s.speeches[playerIdx];
+      const bubble = document.getElementById(`truco-speech-${playerIdx}`);
       if (bubble) bubble.classList.add('hidden');
-    }, 2400);
+    }, 2600);
   }
 
   /* ---- Match & Hand Lifecycle ---- */
   function startNewMatch() {
     clearTimers();
+    syncPlayerNames();
     s.scores = [0, 0];
     s.manoIndex = 0;
     s.handNumber = 0;
-    s.aiSpeech = '';
     RoU.clearLog();
     RoU.hideMatchOver();
-    RoU.addLog('Nueva partida de <strong>Truco Uruguayo</strong> a 30 puntos.', 'system');
+    RoU.addLog(`Nueva partida de <strong>Truco Uruguayo (${s.playerCount === 4 ? '4P Parejas' : '2P'})</strong> a 30 puntos.`, 'system');
     dealNewHand(false);
   }
 
   function dealNewHand(alternateMano = true) {
     clearTimers();
-    if (alternateMano) s.manoIndex = (s.manoIndex + 1) % 2;
+    syncPlayerNames();
+    if (alternateMano) s.manoIndex = (s.manoIndex + 1) % s.playerCount;
     s.handNumber += 1;
-    s.aiSpeech = '';
 
     const deck = RoU.createDeck40();
-    for (const p of s.players) {
+    for (const p of activePlayers()) {
       p.hand = [deck.pop(), deck.pop(), deck.pop()];
       p.initialHand = [...p.hand];
       p.playedCards = [];
@@ -227,9 +260,9 @@
     s.reyReplacedValue = reyReplacedValue;
 
     s.tricks = [
-      { cards: [null, null], winner: null },
-      { cards: [null, null], winner: null },
-      { cards: [null, null], winner: null }
+      { cards: [], winner: null },
+      { cards: [], winner: null },
+      { cards: [], winner: null }
     ];
     s.currentTrick = 0;
     s.turnIndex = s.manoIndex;
@@ -239,7 +272,7 @@
     s.envido = { resolved: false, active: false, caller: null, responder: null, stake: 0, prevStake: 1, level: 0, pendingTrucoCaller: null };
     s.truco = { level: 0, stake: 1, prevStake: 1, holderOfQuiero: null, caller: null, responder: null, pending: false };
 
-    RoU.addLog(`<strong>Mano #${s.handNumber}</strong> — Mano: ${s.players[s.manoIndex].name}. Muestra: <strong>${RoU.cardLabel(s.muestra)}</strong>.`, 'system');
+    RoU.addLog(`<strong>Mano #${s.handNumber}</strong> — Mano: <strong>${s.players[s.manoIndex].name}</strong>. Muestra: <strong>${RoU.cardLabel(s.muestra)}</strong>.`, 'system');
     if (reyReplacedValue !== null) {
       RoU.addLog(`Regla del Rey: El <strong>12 de ${RoU.SUIT_LABELS[s.muestra.suit]}</strong> reemplaza al ${reyReplacedValue} como Pieza.`, 'call');
     }
@@ -250,7 +283,7 @@
 
   function awardPoints(teamIndex, pts, reason) {
     s.scores[teamIndex] = Math.min(TARGET_SCORE, s.scores[teamIndex] + pts);
-    const winnerName = teamIndex === 0 ? 'Tú' : 'IA';
+    const winnerName = teamLabel(teamIndex);
     RoU.addLog(`<strong>+${pts} pt${pts > 1 ? 's' : ''} para ${winnerName}</strong> (${reason}). Marcador: ${s.scores[0]} - ${s.scores[1]}.`, teamIndex === 0 ? 'win' : 'ai');
     renderScoreboard();
 
@@ -259,8 +292,8 @@
       clearTimers();
       RoU.showMatchOver({
         icon: teamIndex === 0 ? '🏆' : '🤖',
-        title: teamIndex === 0 ? '¡Ganaste la Partida!' : 'Ganó la IA',
-        subtitle: `Marcador final: Tú ${s.scores[0]} — IA ${s.scores[1]}`
+        title: teamIndex === 0 ? (s.playerCount === 4 ? '¡Ganamos en Pareja!' : '¡Ganaste la Partida!') : (s.playerCount === 4 ? 'Ganaron Ellos' : 'Ganó la IA'),
+        subtitle: `Marcador final: ${teamLabel(0)} ${s.scores[0]} — ${teamLabel(1)} ${s.scores[1]}`
       });
       render();
       return true;
@@ -268,17 +301,17 @@
     return false;
   }
 
-  function endHand(winnerIndex, pts, reason) {
+  function endHand(winnerTeam, pts, reason) {
     if (s.phase === 'MATCH_OVER') return;
     s.phase = 'HAND_OVER';
-    const matchEnded = awardPoints(winnerIndex, pts, reason);
+    const matchEnded = awardPoints(winnerTeam, pts, reason);
     if (!matchEnded) {
-      s.statusHTML = `Mano terminada: <strong>${s.players[winnerIndex].name}</strong> gana ${pts} pt${pts > 1 ? 's' : ''} (${reason}).`;
+      s.statusHTML = `Mano terminada: <strong>${teamLabel(winnerTeam)}</strong> gana ${pts} pt${pts > 1 ? 's' : ''} (${reason}).`;
     }
     render();
   }
 
-  /* ---- Legal Calls ---- */
+  /* ---- Legal Calls & Partner Indications ---- */
   function isFirstTurnOfPlayer(playerIdx) {
     return s.currentTrick === 0 && s.players[playerIdx].playedCards.length === 0;
   }
@@ -287,12 +320,43 @@
     return evaluateFlor(s.players[playerIdx].initialHand).hasFlor;
   }
 
+  function teamHasFlor(teamIdx) {
+    return activePlayers().some(p => teamOf(p.id) === teamIdx && playerHasFlor(p.id));
+  }
+
+  function bestTeamFlor(teamIdx) {
+    let best = { hasFlor: false, points: 0, playerIdx: null };
+    for (const p of activePlayers()) {
+      if (teamOf(p.id) !== teamIdx) continue;
+      const ev = evaluateFlor(p.initialHand);
+      if (ev.hasFlor && ev.points > best.points) {
+        best = { hasFlor: true, points: ev.points, playerIdx: p.id };
+      }
+    }
+    return best;
+  }
+
+  function bestTeamEnvido(teamIdx) {
+    let bestPts = 0;
+    let bestPlayer = null;
+    for (const p of activePlayers()) {
+      if (teamOf(p.id) !== teamIdx) continue;
+      const ev = evaluateEnvido(p.initialHand);
+      if (ev > bestPts) {
+        bestPts = ev;
+        bestPlayer = p.id;
+      }
+    }
+    return { points: bestPts, playerIdx: bestPlayer };
+  }
+
   function canCallFlor(playerIdx) {
     if (s.flor.resolved || s.flor.active) return false;
     if (!playerHasFlor(playerIdx)) return false;
+    const pTeam = teamOf(playerIdx);
     if (s.phase === 'PLAY' && s.turnIndex === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
-    if (s.phase === 'ENVIDO_RESPONSE' && s.envido.responder === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
+    if (s.phase === 'ENVIDO_RESPONSE' && teamOf(s.envido.responder) === pTeam && isFirstTurnOfPlayer(playerIdx)) return true;
+    if (s.phase === 'TRUCO_RESPONSE' && teamOf(s.truco.responder) === pTeam && isFirstTurnOfPlayer(playerIdx)) return true;
     return false;
   }
 
@@ -300,18 +364,41 @@
     if (s.flor.resolved || s.flor.active) return false;
     if (s.envido.resolved || s.envido.active) return false;
     if (!isFirstTurnOfPlayer(playerIdx)) return false;
+    const pTeam = teamOf(playerIdx);
     if (s.phase === 'PLAY' && s.turnIndex === playerIdx) return true;
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === playerIdx && s.truco.level === 1) return true;
+    if (s.phase === 'TRUCO_RESPONSE' && teamOf(s.truco.responder) === pTeam && s.truco.level === 1) return true;
     return false;
   }
 
   function canCallTrucoRaise(playerIdx) {
     if (s.truco.level >= 3) return false;
+    const pTeam = teamOf(playerIdx);
     if (s.phase === 'PLAY' && s.turnIndex === playerIdx) {
-      return s.truco.holderOfQuiero === null || s.truco.holderOfQuiero === playerIdx;
+      return s.truco.holderOfQuiero === null || s.truco.holderOfQuiero === pTeam;
     }
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === playerIdx) return true;
+    if (s.phase === 'TRUCO_RESPONSE' && teamOf(s.truco.responder) === pTeam) return true;
     return false;
+  }
+
+  /**
+   * Uruguayan partner signal («Vení a mí» / «Vení», «Voy a vos», «Jugá», «Gritá»)
+   * sent from IA Norte (player 2) to Vos (player 0) in 4P mode.
+   */
+  function sendPartnerSignal(signalType) {
+    if (s.playerCount !== 4 || s.phase !== 'PLAY') return;
+    const partnerIdx = 2; // IA Norte
+    const labels = {
+      veni:  { short: '«Vení a mí»', desc: 'Tengo carta fuerte; vení conmigo' },
+      voy:   { short: '«Voy a vos»', desc: 'Acompaño tu jugada' },
+      juga:  { short: '«Jugá»',      desc: 'Jugá tu carta normalmente' },
+      grita: { short: '«Gritá»',     desc: 'Considerá cantar Truco / subir' }
+    };
+    const item = labels[signalType];
+    if (!item) return;
+
+    showSpeech(partnerIdx, item.short);
+    RoU.addLog(`<strong>${s.players[partnerIdx].name}</strong> indica: <strong>${item.short}</strong> <em>(${item.desc})</em>.`, 'call');
+    render();
   }
 
   function getFaltaPoints() {
@@ -328,73 +415,112 @@
     const [card] = player.hand.splice(cardIdx, 1);
     player.playedCards.push(card);
     const trick = s.tricks[s.currentTrick];
-    trick.cards[playerIdx] = card;
+    trick.cards.push({ playerIdx, card });
 
-    RoU.addLog(`${player.name} jugó <strong>${RoU.cardLabel(card)}</strong>.`, playerIdx === 0 ? 'info' : 'ai');
+    RoU.addLog(`${player.name} jugó <strong>${RoU.cardLabel(card)}</strong>.`, teamOf(playerIdx) === 0 ? 'info' : 'ai');
 
-    if (s.currentTrick === 0 && trick.cards[0] && trick.cards[1]) {
+    // In 4P, when IA Norte (2) plays right before Vos (0) on a trick, give a natural Uruguayan signal
+    if (s.playerCount === 4 && playerIdx === 2 && (s.turnIndex + 1) % 4 === 0 && trick.cards.length < 4) {
+      const rank = getTrucoRank(card);
+      const currentWinner = getCurrentTrickWinner(trick);
+      if (rank <= 6) {
+        showSpeech(2, '«Vení a mí»');
+      } else if (currentWinner !== null && teamOf(currentWinner) === 0) {
+        showSpeech(2, '«Voy a vos»');
+      } else if (rank <= 10 && canCallTrucoRaise(0)) {
+        showSpeech(2, '«Gritá»');
+      } else {
+        showSpeech(2, '«Jugá»');
+      }
+    }
+
+    // Close Envido & Flor once all players have played their first card
+    if (s.currentTrick === 0 && activePlayers().every(p => p.playedCards.length >= 1)) {
       s.envido.resolved = true;
       s.flor.resolved = true;
     }
 
-    if (trick.cards[0] && trick.cards[1]) {
+    if (trick.cards.length === s.playerCount) {
       resolveTrick();
     } else {
-      s.turnIndex = 1 - playerIdx;
+      s.turnIndex = (playerIdx + 1) % s.playerCount;
       render();
       checkTurn();
     }
   }
 
+  function getCurrentTrickWinner(trick) {
+    if (!trick || trick.cards.length === 0) return null;
+    let best = trick.cards[0];
+    let tie = false;
+    for (let i = 1; i < trick.cards.length; i++) {
+      const entry = trick.cards[i];
+      const rEntry = getTrucoRank(entry.card);
+      const rBest = getTrucoRank(best.card);
+      if (rEntry < rBest) {
+        best = entry;
+        tie = false;
+      } else if (rEntry === rBest) {
+        // In 4P, same-team tie doesn't create a cross-team parda; cross-team tie marks parda
+        if (teamOf(entry.playerIdx) !== teamOf(best.playerIdx)) {
+          tie = true;
+        }
+      }
+    }
+    if (tie) return 'parda';
+    return teamOf(best.playerIdx);
+  }
+
   function resolveTrick() {
     const tIdx = s.currentTrick;
     const trick = s.tricks[tIdx];
-    const r0 = getTrucoRank(trick.cards[0]);
-    const r1 = getTrucoRank(trick.cards[1]);
+    const winTeam = getCurrentTrickWinner(trick);
     const ordinal = ['1ª', '2ª', '3ª'][tIdx];
 
-    if (r0 < r1) {
-      trick.winner = 0;
-      RoU.addLog(`${ordinal} Baza: gana <strong>Vos</strong>.`, 'win');
-    } else if (r1 < r0) {
-      trick.winner = 1;
-      RoU.addLog(`${ordinal} Baza: gana <strong>IA</strong>.`, 'ai');
+    trick.winner = winTeam;
+    if (winTeam === 0 || winTeam === 1) {
+      RoU.addLog(`${ordinal} Baza: gana <strong>${teamLabel(winTeam)}</strong>.`, winTeam === 0 ? 'win' : 'ai');
     } else {
-      trick.winner = 'parda';
       RoU.addLog(`${ordinal} Baza: <strong>Parda</strong> (empate).`, 'call');
     }
 
     const w0 = s.tricks[0].winner;
     const w1 = s.tricks[1].winner;
     const w2 = s.tricks[2].winner;
-    let handWinner = null;
+    let handWinnerTeam = null;
 
     if (tIdx === 1) {
-      if (w0 === 0 && w1 === 0) handWinner = 0;
-      else if (w0 === 1 && w1 === 1) handWinner = 1;
-      else if (w0 === 'parda' && (w1 === 0 || w1 === 1)) handWinner = w1;
-      else if ((w0 === 0 || w0 === 1) && w1 === 'parda') handWinner = w0;
+      if (w0 === 0 && w1 === 0) handWinnerTeam = 0;
+      else if (w0 === 1 && w1 === 1) handWinnerTeam = 1;
+      else if (w0 === 'parda' && (w1 === 0 || w1 === 1)) handWinnerTeam = w1;
+      else if ((w0 === 0 || w0 === 1) && w1 === 'parda') handWinnerTeam = w0;
     } else if (tIdx === 2) {
-      if (w2 === 0 || w2 === 1) handWinner = w2;
-      else if (w0 === 0 || w0 === 1) handWinner = w0;
-      else handWinner = s.manoIndex;
+      if (w2 === 0 || w2 === 1) handWinnerTeam = w2;
+      else if (w0 === 0 || w0 === 1) handWinnerTeam = w0;
+      else handWinnerTeam = teamOf(s.manoIndex);
     }
 
-    if (handWinner !== null) {
+    if (handWinnerTeam !== null) {
       const label = s.truco.level > 0 ? TRUCO_NAMES[s.truco.level] : 'Truco';
-      endHand(handWinner, s.truco.stake, label);
+      endHand(handWinnerTeam, s.truco.stake, label);
       return;
     }
 
     s.currentTrick += 1;
-    s.turnIndex = trick.winner === 'parda' ? s.manoIndex : trick.winner;
+    if (winTeam === 'parda') {
+      s.turnIndex = s.manoIndex;
+    } else {
+      const winnerEntry = trick.cards.find(e => teamOf(e.playerIdx) === winTeam);
+      s.turnIndex = winnerEntry ? winnerEntry.playerIdx : s.manoIndex;
+    }
     render();
     checkTurn();
   }
 
   function callFlor(playerIdx) {
     if (!canCallFlor(playerIdx)) return;
-    const oppIdx = 1 - playerIdx;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
 
     if (s.envido.active) {
       RoU.addLog('¡La Flor anula el Envido!', 'call');
@@ -406,15 +532,16 @@
       s.envido.pendingTrucoCaller = s.truco.caller;
     }
 
-    if (playerIdx === 1) showAISpeech('¡FLOR!');
+    showSpeech(playerIdx, '¡FLOR!');
     RoU.addLog(`${s.players[playerIdx].name} canta <strong>¡FLOR!</strong>`, 'call');
 
-    if (playerHasFlor(oppIdx)) {
+    if (teamHasFlor(oppTeam)) {
+      const responder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? (1 - pTeam);
       s.flor = {
         resolved: false,
         active: true,
         caller: playerIdx,
-        responder: oppIdx,
+        responder,
         stake: 3,
         prevStake: 3,
         isFalta: false,
@@ -426,80 +553,85 @@
     } else {
       s.flor.resolved = true;
       s.flor.active = false;
-      const ended = awardPoints(playerIdx, 3, 'Flor');
+      const ended = awardPoints(pTeam, 3, 'Flor');
       if (!ended) resumeAfterEnvidoOrFlor();
     }
   }
 
   function respondFlor(playerIdx, action) {
-    if (s.phase !== 'FLOR_RESPONSE' || s.flor.responder !== playerIdx) return;
-    const oppIdx = 1 - playerIdx;
+    if (s.phase !== 'FLOR_RESPONSE' || teamOf(s.flor.responder) !== teamOf(playerIdx)) return;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
+    const oppResponder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? oppTeam;
 
     if (action === 'flor_compare') {
-      if (playerIdx === 1) showAISpeech('¡Flor!');
+      showSpeech(playerIdx, '¡Flor!');
       RoU.addLog(`${s.players[playerIdx].name} responde <strong>¡Flor!</strong> (por 3 pts).`, 'call');
       resolveFlorShowdown(3);
     } else if (action === 'con_flor_envido') {
-      if (playerIdx === 1) showAISpeech('¡Con Flor Envido!');
+      showSpeech(playerIdx, '¡Con Flor Envido!');
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>Con Flor Envido</strong> (6 pts).`, 'call');
       s.flor.prevStake = 4;
       s.flor.stake = 6;
       s.flor.level = 2;
       s.flor.caller = playerIdx;
-      s.flor.responder = oppIdx;
+      s.flor.responder = oppResponder;
       render();
       checkTurn();
     } else if (action === 'con_flor_falta') {
       const falta = getFaltaPoints();
-      if (playerIdx === 1) showAISpeech('¡Con Flor la Falta!');
+      showSpeech(playerIdx, '¡Con Flor la Falta!');
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>Con Flor la Falta</strong> (${falta} pts).`, 'call');
       s.flor.prevStake = s.flor.level === 2 ? 6 : 4;
       s.flor.stake = falta;
       s.flor.isFalta = true;
       s.flor.level = 3;
       s.flor.caller = playerIdx;
-      s.flor.responder = oppIdx;
+      s.flor.responder = oppResponder;
       render();
       checkTurn();
     } else if (action === 'con_flor_me_achico') {
-      if (playerIdx === 1) showAISpeech('Con Flor me achico');
+      showSpeech(playerIdx, 'Con Flor me achico');
       RoU.addLog(`${s.players[playerIdx].name} dice <strong>Con Flor me achico</strong>.`, 'call');
       s.flor.active = false;
       s.flor.resolved = true;
-      const ended = awardPoints(oppIdx, 3, 'Flor (rival se achicó)');
+      const ended = awardPoints(oppTeam, 3, 'Flor (rival se achicó)');
       if (!ended) resumeAfterEnvidoOrFlor();
     } else if (action === 'quiero') {
-      if (playerIdx === 1) showAISpeech('¡Quiero!');
+      showSpeech(playerIdx, '¡Quiero!');
       RoU.addLog(`${s.players[playerIdx].name} dice <strong>¡Quiero!</strong>`, 'call');
       resolveFlorShowdown(s.flor.stake);
     } else if (action === 'no_quiero') {
-      if (playerIdx === 1) showAISpeech('No quiero');
+      showSpeech(playerIdx, 'No quiero');
       RoU.addLog(`${s.players[playerIdx].name} dice <strong>No quiero</strong>.`, 'call');
       s.flor.active = false;
       s.flor.resolved = true;
-      const ended = awardPoints(oppIdx, s.flor.prevStake, 'Flor no querida');
+      const ended = awardPoints(oppTeam, s.flor.prevStake, 'Flor no querida');
       if (!ended) resumeAfterEnvidoOrFlor();
     }
   }
 
   function resolveFlorShowdown(pts) {
-    const f0 = evaluateFlor(s.players[0].initialHand).points;
-    const f1 = evaluateFlor(s.players[1].initialHand).points;
-    let winner = 0;
-    if (f0 > f1) winner = 0;
-    else if (f1 > f0) winner = 1;
-    else winner = s.manoIndex;
+    const b0 = bestTeamFlor(0);
+    const b1 = bestTeamFlor(1);
+    let winTeam = 0;
+    if (b0.points > b1.points) winTeam = 0;
+    else if (b1.points > b0.points) winTeam = 1;
+    else winTeam = teamOf(s.manoIndex);
 
     s.flor.active = false;
     s.flor.resolved = true;
-    RoU.addLog(`Desempate de Flor: Vos <strong>${f0}</strong> vs IA <strong>${f1}</strong>.`, 'system');
-    const ended = awardPoints(winner, pts, `Flor (${winner === 0 ? f0 : f1} pts)`);
+    RoU.addLog(`Desempate de Flor: ${teamLabel(0)} <strong>${b0.points}</strong> vs ${teamLabel(1)} <strong>${b1.points}</strong>.`, 'system');
+    const ended = awardPoints(winTeam, pts, `Flor (${winTeam === 0 ? b0.points : b1.points} pts)`);
     if (!ended) resumeAfterEnvidoOrFlor();
   }
 
   function callEnvido(playerIdx, mode = 'envido') {
     if (!canCallEnvido(playerIdx)) return;
-    const oppIdx = 1 - playerIdx;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
+    const responder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? oppTeam;
+
     const pendingTrucoCaller = s.phase === 'TRUCO_RESPONSE' ? s.truco.caller : null;
     if (pendingTrucoCaller !== null) {
       RoU.addLog(`${s.players[playerIdx].name}: <strong>¡El Envido está primero!</strong>`, 'call');
@@ -518,14 +650,14 @@
       label = 'Falta Envido';
     }
 
-    if (playerIdx === 1) showAISpeech(`¡${label}!`);
+    showSpeech(playerIdx, `¡${label}!`);
     RoU.addLog(`${s.players[playerIdx].name} canta <strong>${label}</strong> (${stake} pts).`, 'call');
 
     s.envido = {
       resolved: false,
       active: true,
       caller: playerIdx,
-      responder: oppIdx,
+      responder,
       stake,
       prevStake: 1,
       level,
@@ -537,48 +669,50 @@
   }
 
   function respondEnvido(playerIdx, action) {
-    if (s.phase !== 'ENVIDO_RESPONSE' || s.envido.responder !== playerIdx) return;
-    const oppIdx = 1 - playerIdx;
+    if (s.phase !== 'ENVIDO_RESPONSE' || teamOf(s.envido.responder) !== teamOf(playerIdx)) return;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
+    const oppResponder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? oppTeam;
 
     if (action === 'quiero') {
-      if (playerIdx === 1) showAISpeech('¡Quiero!');
+      showSpeech(playerIdx, '¡Quiero!');
       RoU.addLog(`${s.players[playerIdx].name} dice <strong>¡Quiero!</strong>`, 'call');
       resolveEnvidoShowdown();
     } else if (action === 'no_quiero') {
-      if (playerIdx === 1) showAISpeech('No quiero');
+      showSpeech(playerIdx, 'No quiero');
       RoU.addLog(`${s.players[playerIdx].name} dice <strong>No quiero</strong>.`, 'call');
       s.envido.active = false;
       s.envido.resolved = true;
-      const ended = awardPoints(oppIdx, s.envido.prevStake, 'Envido no querido');
+      const ended = awardPoints(oppTeam, s.envido.prevStake, 'Envido no querido');
       if (!ended) resumeAfterEnvidoOrFlor();
     } else if (action === 'envido_raise') {
-      if (playerIdx === 1) showAISpeech('¡Envido!');
+      showSpeech(playerIdx, '¡Envido!');
       s.envido.prevStake = s.envido.stake;
       s.envido.stake += 2;
       s.envido.level = 2;
       s.envido.caller = playerIdx;
-      s.envido.responder = oppIdx;
+      s.envido.responder = oppResponder;
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>Envido-Envido</strong> (${s.envido.stake} pts).`, 'call');
       render();
       checkTurn();
     } else if (action === 'real_envido') {
-      if (playerIdx === 1) showAISpeech('¡Real Envido!');
+      showSpeech(playerIdx, '¡Real Envido!');
       s.envido.prevStake = s.envido.stake;
       s.envido.stake += 3;
       s.envido.level = 3;
       s.envido.caller = playerIdx;
-      s.envido.responder = oppIdx;
+      s.envido.responder = oppResponder;
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>Real Envido</strong> (${s.envido.stake} pts).`, 'call');
       render();
       checkTurn();
     } else if (action === 'falta_envido') {
       const falta = getFaltaPoints();
-      if (playerIdx === 1) showAISpeech('¡Falta Envido!');
+      showSpeech(playerIdx, '¡Falta Envido!');
       s.envido.prevStake = s.envido.stake;
       s.envido.stake = falta;
       s.envido.level = 4;
       s.envido.caller = playerIdx;
-      s.envido.responder = oppIdx;
+      s.envido.responder = oppResponder;
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>Falta Envido</strong> (${falta} pts).`, 'call');
       render();
       checkTurn();
@@ -586,18 +720,18 @@
   }
 
   function resolveEnvidoShowdown() {
-    const e0 = evaluateEnvido(s.players[0].initialHand);
-    const e1 = evaluateEnvido(s.players[1].initialHand);
-    let winner = 0;
-    if (e0 > e1) winner = 0;
-    else if (e1 > e0) winner = 1;
-    else winner = s.manoIndex;
+    const b0 = bestTeamEnvido(0);
+    const b1 = bestTeamEnvido(1);
+    let winTeam = 0;
+    if (b0.points > b1.points) winTeam = 0;
+    else if (b1.points > b0.points) winTeam = 1;
+    else winTeam = teamOf(s.manoIndex);
 
     const pts = s.envido.stake;
     s.envido.active = false;
     s.envido.resolved = true;
-    RoU.addLog(`Envido: Vos <strong>${e0}</strong> vs IA <strong>${e1}</strong>.`, 'system');
-    const ended = awardPoints(winner, pts, `Envido (${winner === 0 ? e0 : e1} pts)`);
+    RoU.addLog(`Envido: ${teamLabel(0)} <strong>${b0.points}</strong> vs ${teamLabel(1)} <strong>${b1.points}</strong>.`, 'system');
+    const ended = awardPoints(winTeam, pts, `Envido (${winTeam === 0 ? b0.points : b1.points} pts)`);
     if (!ended) resumeAfterEnvidoOrFlor();
   }
 
@@ -615,17 +749,19 @@
 
   function callTrucoRaise(playerIdx) {
     if (!canCallTrucoRaise(playerIdx)) return;
-    const oppIdx = 1 - playerIdx;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
+    const responder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? oppTeam;
     const nextLevel = s.truco.level + 1;
     const callName = TRUCO_NAMES[nextLevel];
 
-    if (playerIdx === 1) showAISpeech(`¡${callName}!`);
+    showSpeech(playerIdx, `¡${callName}!`);
     RoU.addLog(`${s.players[playerIdx].name} canta <strong>¡${callName}!</strong> (${nextLevel + 1} pts).`, 'call');
 
     s.truco.prevStake = s.truco.stake;
     s.truco.level = nextLevel;
     s.truco.caller = playerIdx;
-    s.truco.responder = oppIdx;
+    s.truco.responder = responder;
     s.truco.pending = true;
     s.phase = 'TRUCO_RESPONSE';
     render();
@@ -633,32 +769,34 @@
   }
 
   function respondTruco(playerIdx, action) {
-    if (s.phase !== 'TRUCO_RESPONSE' || s.truco.responder !== playerIdx) return;
-    const oppIdx = 1 - playerIdx;
+    if (s.phase !== 'TRUCO_RESPONSE' || teamOf(s.truco.responder) !== teamOf(playerIdx)) return;
+    const pTeam = teamOf(playerIdx);
+    const oppTeam = 1 - pTeam;
+    const oppResponder = activePlayers().find(p => teamOf(p.id) === oppTeam)?.id ?? oppTeam;
 
     if (action === 'quiero') {
-      if (playerIdx === 1) showAISpeech('¡Quiero!');
+      showSpeech(playerIdx, '¡Quiero!');
       RoU.addLog(`${s.players[playerIdx].name} acepta: <strong>¡Quiero!</strong>`, 'call');
       s.truco.stake = s.truco.level + 1;
-      s.truco.holderOfQuiero = playerIdx;
+      s.truco.holderOfQuiero = pTeam;
       s.truco.pending = false;
       s.phase = 'PLAY';
       render();
       checkTurn();
     } else if (action === 'no_quiero') {
-      if (playerIdx === 1) showAISpeech('No quiero');
+      showSpeech(playerIdx, 'No quiero');
       RoU.addLog(`${s.players[playerIdx].name} rechaza: <strong>No quiero</strong>.`, 'call');
       s.truco.pending = false;
-      endHand(oppIdx, s.truco.prevStake, `${TRUCO_NAMES[s.truco.level]} no querido`);
+      endHand(oppTeam, s.truco.prevStake, `${TRUCO_NAMES[s.truco.level]} no querido`);
     } else if (action === 'raise' && s.truco.level < 3) {
       s.truco.stake = s.truco.level + 1;
       s.truco.prevStake = s.truco.stake;
       s.truco.level += 1;
       const nextName = TRUCO_NAMES[s.truco.level];
-      if (playerIdx === 1) showAISpeech(`¡Quiero ${nextName}!`);
+      showSpeech(playerIdx, `¡Quiero ${nextName}!`);
       RoU.addLog(`${s.players[playerIdx].name} sube a <strong>¡${nextName}!</strong> (${s.truco.level + 1} pts).`, 'call');
       s.truco.caller = playerIdx;
-      s.truco.responder = oppIdx;
+      s.truco.responder = oppResponder;
       render();
       checkTurn();
     }
@@ -666,33 +804,33 @@
 
   function foldHand(playerIdx) {
     if (s.phase === 'HAND_OVER' || s.phase === 'MATCH_OVER') return;
-    const oppIdx = 1 - playerIdx;
-    if (playerIdx === 1) showAISpeech('Me voy al mazo');
+    const oppTeam = 1 - teamOf(playerIdx);
+    showSpeech(playerIdx, 'Me voy al mazo');
     RoU.addLog(`${s.players[playerIdx].name} se va al mazo.`, 'call');
     const pts = s.truco.pending ? s.truco.prevStake : s.truco.stake;
-    endHand(oppIdx, pts, 'Se fue al mazo');
+    endHand(oppTeam, pts, 'Se fue al mazo');
   }
 
-  /* ---- AI Engine ---- */
+  /* ---- AI Engine (2P & 4P Parejas) ---- */
   function checkTurn() {
     if (s.phase === 'HAND_OVER' || s.phase === 'MATCH_OVER') return;
-    let aiShouldAct = false;
-    if (s.phase === 'PLAY' && s.turnIndex === 1) aiShouldAct = true;
-    if (s.phase === 'ENVIDO_RESPONSE' && s.envido.responder === 1) aiShouldAct = true;
-    if (s.phase === 'FLOR_RESPONSE' && s.flor.responder === 1) aiShouldAct = true;
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === 1) aiShouldAct = true;
+    let aiActor = null;
+    if (s.phase === 'PLAY' && s.turnIndex !== 0) aiActor = s.turnIndex;
+    if (s.phase === 'ENVIDO_RESPONSE' && s.envido.responder !== 0) aiActor = s.envido.responder;
+    if (s.phase === 'FLOR_RESPONSE' && s.flor.responder !== 0) aiActor = s.flor.responder;
+    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder !== 0) aiActor = s.truco.responder;
 
-    if (aiShouldAct && !s.aiBusy) {
+    if (aiActor !== null && !s.aiBusy) {
       s.aiBusy = true;
       s.aiTimer = setTimeout(() => {
         s.aiBusy = false;
-        runAITurn();
+        runAITurn(aiActor);
       }, 650);
     }
   }
 
-  function getAIHandStrength() {
-    const cards = s.players[1].hand;
+  function getPlayerStrength(pIdx) {
+    const cards = s.players[pIdx].hand;
     if (cards.length === 0) return { best: 15, avg: 15 };
     const ranks = cards.map(c => getTrucoRank(c));
     return {
@@ -701,80 +839,97 @@
     };
   }
 
-  function runAITurn() {
+  function runAITurn(pIdx) {
     if (s.phase === 'HAND_OVER' || s.phase === 'MATCH_OVER') return;
-    const ai = s.players[1];
+    const ai = s.players[pIdx];
+    const pTeam = teamOf(pIdx);
     const florInfo = evaluateFlor(ai.initialHand);
-    const envidoPts = evaluateEnvido(ai.initialHand);
+    const envidoPts = bestTeamEnvido(pTeam).points;
 
-    if (s.phase === 'FLOR_RESPONSE' && s.flor.responder === 1) {
+    if (s.phase === 'FLOR_RESPONSE' && teamOf(s.flor.responder) === pTeam) {
+      const bestF = bestTeamFlor(pTeam).points;
       if (s.flor.level === 1) {
-        if (florInfo.points >= 34) return respondFlor(1, 'con_flor_envido');
-        return respondFlor(1, 'flor_compare');
+        return respondFlor(pIdx, bestF >= 34 ? 'con_flor_envido' : 'flor_compare');
       }
-      return respondFlor(1, florInfo.points >= 31 ? 'quiero' : 'no_quiero');
+      return respondFlor(pIdx, bestF >= 31 ? 'quiero' : 'no_quiero');
     }
 
-    if (s.phase === 'ENVIDO_RESPONSE' && s.envido.responder === 1) {
-      if (canCallFlor(1)) return callFlor(1);
+    if (s.phase === 'ENVIDO_RESPONSE' && teamOf(s.envido.responder) === pTeam) {
+      if (canCallFlor(pIdx)) return callFlor(pIdx);
       if (s.envido.level === 1) {
-        if (envidoPts >= 32 && Math.random() < 0.7) return respondEnvido(1, 'envido_raise');
-        return respondEnvido(1, envidoPts >= 26 ? 'quiero' : 'no_quiero');
+        if (envidoPts >= 32 && Math.random() < 0.7) return respondEnvido(pIdx, 'envido_raise');
+        return respondEnvido(pIdx, envidoPts >= 26 ? 'quiero' : 'no_quiero');
       }
       if (s.envido.level === 2) {
-        return respondEnvido(1, envidoPts >= 29 ? 'quiero' : 'no_quiero');
+        return respondEnvido(pIdx, envidoPts >= 29 ? 'quiero' : 'no_quiero');
       }
-      return respondEnvido(1, envidoPts >= 31 ? 'quiero' : 'no_quiero');
+      return respondEnvido(pIdx, envidoPts >= 31 ? 'quiero' : 'no_quiero');
     }
 
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === 1) {
-      if (canCallFlor(1)) return callFlor(1);
-      if (canCallEnvido(1) && envidoPts >= 28) return callEnvido(1, 'envido');
-      const { best, avg } = getAIHandStrength();
-      const wonFirst = s.tricks[0].winner === 1;
+    if (s.phase === 'TRUCO_RESPONSE' && teamOf(s.truco.responder) === pTeam) {
+      if (canCallFlor(pIdx)) return callFlor(pIdx);
+      if (canCallEnvido(pIdx) && envidoPts >= 28) return callEnvido(pIdx, 'envido');
+      const { best, avg } = getPlayerStrength(pIdx);
+      const mateIdx = partnerOf(pIdx);
+      const mateBest = mateIdx !== null ? getPlayerStrength(mateIdx).best : 15;
+      const combinedBest = Math.min(best, mateBest);
+      const wonFirst = s.tricks[0].winner === pTeam;
       const threshold = s.truco.level === 1 ? 10.5 : (s.truco.level === 2 ? 8 : 6);
-      if ((best <= 5 && s.truco.level < 3) || (wonFirst && best <= 7 && s.truco.level < 3 && Math.random() < 0.5)) {
-        return respondTruco(1, 'raise');
+
+      if ((combinedBest <= 5 && s.truco.level < 3) || (wonFirst && combinedBest <= 7 && s.truco.level < 3 && Math.random() < 0.5)) {
+        return respondTruco(pIdx, 'raise');
       }
-      if (avg <= threshold || best <= 7 || (wonFirst && best <= 10)) {
-        return respondTruco(1, 'quiero');
+      if (avg <= threshold || combinedBest <= 7 || (wonFirst && combinedBest <= 10)) {
+        return respondTruco(pIdx, 'quiero');
       }
-      return respondTruco(1, 'no_quiero');
+      return respondTruco(pIdx, 'no_quiero');
     }
 
-    if (s.phase === 'PLAY' && s.turnIndex === 1) {
-      if (canCallFlor(1)) return callFlor(1);
-      if (canCallEnvido(1) && envidoPts >= 28 && Math.random() < 0.85) {
-        return callEnvido(1, 'envido');
+    if (s.phase === 'PLAY' && s.turnIndex === pIdx) {
+      if (canCallFlor(pIdx)) return callFlor(pIdx);
+      if (canCallEnvido(pIdx) && envidoPts >= 28 && Math.random() < 0.85) {
+        return callEnvido(pIdx, 'envido');
       }
-      if (canCallTrucoRaise(1)) {
-        const { best, avg } = getAIHandStrength();
-        const wonFirst = s.tricks[0].winner === 1;
+      if (canCallTrucoRaise(pIdx)) {
+        const { best, avg } = getPlayerStrength(pIdx);
+        const wonFirst = s.tricks[0].winner === pTeam;
         if ((best <= 5 && avg <= 9) || (wonFirst && best <= 8) || (s.currentTrick === 2 && best <= 7)) {
-          if (Math.random() < 0.65) return callTrucoRaise(1);
+          if (Math.random() < 0.65) return callTrucoRaise(pIdx);
         }
       }
 
       const trick = s.tricks[s.currentTrick];
-      const humanCard = trick.cards[0];
       const rankedHand = ai.hand.map((c, idx) => ({ idx, rank: getTrucoRank(c) }));
       let chosenIdx = 0;
 
-      if (humanCard) {
-        const humanRank = getTrucoRank(humanCard);
-        const winners = rankedHand.filter(item => item.rank < humanRank).sort((a, b) => b.rank - a.rank);
-        if (winners.length > 0) {
-          chosenIdx = winners[0].idx;
-        } else {
+      if (trick.cards.length > 0) {
+        // Determine current winning rank and team on this trick
+        let bestEntry = trick.cards[0];
+        for (const e of trick.cards) {
+          if (getTrucoRank(e.card) < getTrucoRank(bestEntry.card)) bestEntry = e;
+        }
+        const bestRank = getTrucoRank(bestEntry.card);
+        const partnerWinning = s.playerCount === 4 && teamOf(bestEntry.playerIdx) === pTeam;
+
+        if (partnerWinning && bestRank <= 7) {
+          // Partner already has a strong card winning the trick -> dump weakest card
           rankedHand.sort((a, b) => b.rank - a.rank);
           chosenIdx = rankedHand[0].idx;
+        } else {
+          const winners = rankedHand.filter(item => item.rank < bestRank).sort((a, b) => b.rank - a.rank);
+          if (winners.length > 0) {
+            chosenIdx = winners[0].idx;
+          } else {
+            rankedHand.sort((a, b) => b.rank - a.rank);
+            chosenIdx = rankedHand[0].idx;
+          }
         }
       } else {
         rankedHand.sort((a, b) => a.rank - b.rank);
         chosenIdx = rankedHand[0].idx;
       }
 
-      playCard(1, chosenIdx);
+      playCard(pIdx, chosenIdx);
     }
   }
 
@@ -794,17 +949,52 @@
     else if (s.envido.resolved) envText = 'Envido: Cerrado';
 
     RoU.renderScoreboard2P({
-      p0Name: 'VOS (Tú)',
+      p0Name: s.playerCount === 4 ? 'NOSOTROS (V+N)' : 'VOS (Tú)',
       p0Score: s0,
       p0Target: `/${TARGET_SCORE}`,
       p0Sub: s0 <= 15 ? `${s0} Malas` : `${s0 - 15} Buenas`,
-      p1Name: 'IA (Rival)',
+      p1Name: s.playerCount === 4 ? 'ELLOS (O+E)' : 'IA (Rival)',
       p1Score: s1,
       p1Target: `/${TARGET_SCORE}`,
       p1Sub: s1 <= 15 ? `${s1} Malas` : `${s1 - 15} Buenas`,
       extra1: `Truco: <strong>${s.truco.stake} pt${s.truco.stake > 1 ? 's' : ''}</strong>`,
       extra2: envText
     });
+  }
+
+  function renderAISeatHTML(idx, mini = false) {
+    const p = s.players[idx];
+    const isTurn = s.phase === 'PLAY' && s.turnIndex === idx;
+    const isPartner = s.playerCount === 4 && idx === 2;
+    const speech = s.speeches[idx] || '';
+    const debug = RoU.debugMode;
+    const f = evaluateFlor(p.initialHand);
+    const e = evaluateEnvido(p.initialHand);
+
+    const cardsHTML = p.hand.map(card => {
+      if (debug) {
+        return RoU.renderCardFaceHTML(card, {
+          small: !mini,
+          mini,
+          isPieza: !!getPiezaInfo(card),
+          debugBadge: `#${getTrucoRank(card)}`
+        });
+      }
+      return RoU.renderCardBackHTML(!mini, mini);
+    }).join('');
+
+    return `
+      <div class="flex flex-col items-center">
+        <div class="flex items-center gap-1.5 mb-1 flex-wrap justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider ${isPartner ? 'text-emerald-300' : 'text-rose-200'} bg-black/40 px-2 py-0.5 rounded-full border ${isTurn ? 'border-amber-400 ring-1 ring-amber-400' : 'border-white/10'}">
+            ${p.name}${isPartner ? ' (Comp.)' : ''}
+          </span>
+          ${debug ? `<span class="text-[10px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded">E:${e}${f.hasFlor ? ` F:${f.points}` : ''}</span>` : ''}
+          <div id="truco-speech-${idx}" class="${speech ? '' : 'hidden'} speech-bubble bg-yellow-200 text-stone-950 font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-yellow-400">${speech}</div>
+        </div>
+        <div class="flex items-center justify-center ${mini ? '-space-x-2' : 'gap-1.5'} min-h-[58px]">${cardsHTML}</div>
+      </div>
+    `;
   }
 
   function buildActionBarHTML() {
@@ -818,8 +1008,8 @@
         : `<span class="text-xs text-stone-300">Partida finalizada.</span>`;
     }
 
-    if (s.phase === 'FLOR_RESPONSE' && s.flor.responder === 0) {
-      s.statusHTML = 'IA cantó Flor. ¡Tú también tienes Flor! Elige tu respuesta.';
+    if (s.phase === 'FLOR_RESPONSE' && teamOf(s.flor.responder) === 0) {
+      s.statusHTML = 'Cantaron Flor. ¡Tienen Flor! Elige tu respuesta.';
       if (s.flor.level === 1) {
         btns.push(mkBtn('¡Flor! (3 pts)', `window._trucoRespFlor('flor_compare')`, 'bg-amber-400 hover:bg-amber-300 text-stone-950'));
         btns.push(mkBtn('Con Flor Envido (6)', `window._trucoRespFlor('con_flor_envido')`, 'bg-orange-500 hover:bg-orange-400 text-white'));
@@ -835,8 +1025,8 @@
       return btns.join('');
     }
 
-    if (s.phase === 'ENVIDO_RESPONSE' && s.envido.responder === 0) {
-      s.statusHTML = `IA cantó Envido (${s.envido.stake} pts). ¿Qué respondes?`;
+    if (s.phase === 'ENVIDO_RESPONSE' && teamOf(s.envido.responder) === 0) {
+      s.statusHTML = `Cantaron Envido (${s.envido.stake} pts). ¿Qué respondes?`;
       if (canCallFlor(0)) {
         btns.push(mkBtn('¡FLOR! (Anula Envido)', `window._trucoCallFlor()`, 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'));
       }
@@ -854,9 +1044,9 @@
       return btns.join('');
     }
 
-    if (s.phase === 'TRUCO_RESPONSE' && s.truco.responder === 0) {
+    if (s.phase === 'TRUCO_RESPONSE' && teamOf(s.truco.responder) === 0) {
       const callName = TRUCO_NAMES[s.truco.level];
-      s.statusHTML = `IA cantó <strong>${callName}</strong> (${s.truco.level + 1} pts). ¿Aceptas?`;
+      s.statusHTML = `Cantaron <strong>${callName}</strong> (${s.truco.level + 1} pts). ¿Aceptas?`;
       if (canCallFlor(0)) {
         btns.push(mkBtn('¡FLOR!', `window._trucoCallFlor()`, 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'));
       }
@@ -874,7 +1064,7 @@
     const isMyTurn = s.phase === 'PLAY' && s.turnIndex === 0;
     s.statusHTML = isMyTurn
       ? 'Tu turno — haz clic en una carta o realiza un canto.'
-      : 'Turno de la IA...';
+      : `Turno de <strong>${s.players[s.turnIndex].name}</strong>...`;
 
     const nextTrucoLabel = s.truco.level === 0 ? 'Truco (2)' : (s.truco.level === 1 ? 'Retruco (3)' : 'Vale 4 (4)');
     btns.push(mkBtn('¡Flor!', `window._trucoCallFlor()`, 'bg-fuchsia-600 hover:bg-fuchsia-500 text-white', !canCallFlor(0)));
@@ -883,6 +1073,13 @@
     btns.push(mkBtn('Falta Envido', `window._trucoCallEnvido('falta')`, 'bg-indigo-500 hover:bg-indigo-400 text-white', !canCallEnvido(0)));
     btns.push(mkBtn(nextTrucoLabel, `window._trucoCallRaise()`, 'bg-amber-500 hover:bg-amber-400 text-stone-950', !canCallTrucoRaise(0)));
     btns.push(mkBtn('Irse al Mazo', `window._trucoFold()`, 'bg-rose-700 hover:bg-rose-600 text-white', !isMyTurn));
+
+    if (s.playerCount === 4 && s.phase === 'PLAY') {
+      btns.push(mkBtn('«Vení a mí»', `window._trucoSignal('veni')`, 'bg-emerald-700 hover:bg-emerald-600 text-emerald-100'));
+      btns.push(mkBtn('«Voy a vos»', `window._trucoSignal('voy')`, 'bg-teal-700 hover:bg-teal-600 text-teal-100'));
+      btns.push(mkBtn('«Gritá»', `window._trucoSignal('grita')`, 'bg-amber-700 hover:bg-amber-600 text-amber-100'));
+    }
+
     return btns.join('');
   }
 
@@ -891,17 +1088,6 @@
     renderScoreboard();
     const actionBarHTML = buildActionBarHTML();
     const debug = RoU.debugMode;
-
-    const aiHandHTML = s.players[1].hand.map(card => {
-      if (debug) {
-        return RoU.renderCardFaceHTML(card, {
-          small: true,
-          isPieza: !!getPiezaInfo(card),
-          debugBadge: `#${getTrucoRank(card)}`
-        });
-      }
-      return RoU.renderCardBackHTML(true);
-    }).join('');
 
     const canPlay = s.phase === 'PLAY' && s.turnIndex === 0;
     const humanHandHTML = s.players[0].hand.map((card, idx) =>
@@ -920,82 +1106,95 @@
 
     const f0 = evaluateFlor(s.players[0].initialHand);
     const e0 = evaluateEnvido(s.players[0].initialHand);
-    const f1 = evaluateFlor(s.players[1].initialHand);
-    const e1 = evaluateEnvido(s.players[1].initialHand);
 
     const tricksHTML = [0, 1, 2].map(i => {
       const trick = s.tricks[i];
       let badgeHTML = '';
-      if (trick.winner === 0) badgeHTML = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200">Tú</span>`;
-      else if (trick.winner === 1) badgeHTML = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200">IA</span>`;
+      if (trick.winner === 0) badgeHTML = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200">${s.playerCount === 4 ? 'Nosotros' : 'Tú'}</span>`;
+      else if (trick.winner === 1) badgeHTML = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200">${s.playerCount === 4 ? 'Ellos' : 'IA'}</span>`;
       else if (trick.winner === 'parda') badgeHTML = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200">Parda</span>`;
 
-      const aiCard = trick.cards[1]
-        ? `<div class="card-enter">${RoU.renderCardFaceHTML(trick.cards[1], { small: true, isPieza: !!getPiezaInfo(trick.cards[1]), debugBadge: debug ? `#${getTrucoRank(trick.cards[1])}` : null })}</div>`
-        : '';
-      const huCard = trick.cards[0]
-        ? `<div class="card-enter">${RoU.renderCardFaceHTML(trick.cards[0], { small: true, isPieza: !!getPiezaInfo(trick.cards[0]), debugBadge: debug ? `#${getTrucoRank(trick.cards[0])}` : null })}</div>`
-        : '';
+      const team0Cards = trick.cards.filter(e => teamOf(e.playerIdx) === 0);
+      const team1Cards = trick.cards.filter(e => teamOf(e.playerIdx) === 1);
+
+      const renderTrickStack = (arr) => arr.map(e => `
+        <div class="flex flex-col items-center card-enter">
+          ${RoU.renderCardFaceHTML(e.card, {
+            small: true,
+            mini: s.playerCount === 4,
+            isPieza: !!getPiezaInfo(e.card),
+            debugBadge: debug ? `#${getTrucoRank(e.card)}` : null
+          })}
+          <span class="text-[8px] font-bold text-stone-200 bg-black/60 px-1 rounded mt-0.5">${s.players[e.playerIdx].name.replace('IA ', '')}</span>
+        </div>
+      `).join('');
 
       return `
-        <div class="bg-black/20 border border-white/10 rounded-2xl p-1.5 flex flex-col items-center min-h-[132px] md:min-h-[152px]">
+        <div class="bg-black/20 border border-white/10 rounded-2xl p-1.5 flex flex-col justify-between min-h-[136px] md:min-h-[156px]">
           <div class="flex items-center justify-between w-full mb-1 px-1">
             <span class="text-[10px] uppercase tracking-wider text-emerald-200/80 font-semibold">${i + 1}ª Baza</span>
             ${badgeHTML}
           </div>
-          <div class="-mb-4 z-0 min-h-[50px] flex items-center justify-center">${aiCard}</div>
-          <div class="mt-auto z-10 min-h-[50px] flex items-center justify-center">${huCard}</div>
+          <div class="flex items-center justify-center gap-1 min-h-[46px]">${renderTrickStack(team1Cards)}</div>
+          <div class="flex items-center justify-center gap-1 min-h-[46px] mt-1">${renderTrickStack(team0Cards)}</div>
         </div>
       `;
     }).join('');
 
+    const topSeatHTML = s.playerCount === 4 ? renderAISeatHTML(2, false) : renderAISeatHTML(1, false);
+    const westSeatHTML = s.playerCount === 4
+      ? `<div class="bg-black/20 border border-white/10 rounded-2xl p-2">${renderAISeatHTML(1, true)}</div>`
+      : '';
+    const eastSeatHTML = s.playerCount === 4
+      ? `<div class="bg-black/20 border border-white/10 rounded-2xl p-2">${renderAISeatHTML(3, true)}</div>`
+      : '';
+    const mySpeech = s.speeches[0] || '';
+
     s.stageEl.innerHTML = `
       <div class="flex-1 min-h-0 flex flex-col justify-between gap-2">
-        <!-- TOP: AI -->
-        <div class="flex flex-col items-center">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
-              Oponente IA
-            </span>
-            ${debug ? `<span class="text-[11px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-md">Envido: ${e1} | Flor: ${f1.hasFlor ? f1.points : 'No'}</span>` : ''}
-            <div id="truco-ai-speech" class="${s.aiSpeech ? '' : 'hidden'} speech-bubble bg-yellow-200 text-stone-950 font-bold text-xs px-3 py-0.5 rounded-full shadow-lg border border-yellow-400">${s.aiSpeech}</div>
-          </div>
-          <div class="flex items-center justify-center gap-2 sm:gap-2.5 min-h-[86px] md:min-h-[102px]">${aiHandHTML}</div>
-        </div>
+        <!-- TOP SEAT (IA Norte in 4P, IA in 2P) -->
+        <div class="flex justify-center">${topSeatHTML}</div>
 
-        <!-- MIDDLE: Muestra + 3 Bazas -->
-        <div class="flex flex-col md:flex-row items-center justify-between gap-3 my-1">
-          <div class="flex md:flex-col items-center gap-2 bg-black/30 border border-white/15 rounded-2xl p-2 sm:p-2.5 min-w-[132px]">
-            <div class="flex items-center gap-2">
-              <div class="hidden sm:block opacity-90">${RoU.renderCardBackHTML(true)}</div>
-              <div class="flex flex-col items-center">
-                <span class="text-[10px] uppercase tracking-widest text-amber-300 font-bold mb-0.5">Muestra</span>
-                ${RoU.renderCardFaceHTML(s.muestra, { small: true })}
+        <!-- MIDDLE: West AI (4P) + Muestra & 3 Bazas + East AI (4P) -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-2.5 my-1 w-full">
+          ${westSeatHTML}
+
+          <div class="flex-1 flex flex-col md:flex-row items-center justify-between gap-3 w-full">
+            <div class="flex md:flex-col items-center gap-2 bg-black/30 border border-white/15 rounded-2xl p-2 sm:p-2.5 min-w-[132px]">
+              <div class="flex items-center gap-2">
+                <div class="hidden sm:block opacity-90">${RoU.renderCardBackHTML(true)}</div>
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] uppercase tracking-widest text-amber-300 font-bold mb-0.5">Muestra</span>
+                  ${RoU.renderCardFaceHTML(s.muestra, { small: true })}
+                </div>
+              </div>
+              <div class="text-center md:w-full">
+                <div class="text-xs font-bold text-white">Palo: ${RoU.SUIT_LABELS[s.muestra.suit]}</div>
+                <div class="text-[10px] text-amber-200/95 leading-snug">Piezas: ${activePiezaValues.join(' · ')}</div>
+                ${s.reyReplacedValue !== null ? `<div class="mt-0.5 text-[10px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 rounded px-1.5 py-0.5">Rey (12) reemplaza al ${s.reyReplacedValue}</div>` : ''}
               </div>
             </div>
-            <div class="text-center md:w-full">
-              <div class="text-xs font-bold text-white">Palo: ${RoU.SUIT_LABELS[s.muestra.suit]}</div>
-              <div class="text-[10px] text-amber-200/95 leading-snug">Piezas: ${activePiezaValues.join(' · ')}</div>
-              ${s.reyReplacedValue !== null ? `<div class="mt-0.5 text-[10px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 rounded px-1.5 py-0.5">Rey (12) reemplaza al ${s.reyReplacedValue}</div>` : ''}
+
+            <div class="flex-1 flex flex-col items-center w-full">
+              <div class="mb-2 flex flex-wrap items-center justify-center gap-2">
+                <div class="bg-black/50 border border-white/20 text-emerald-100 text-xs sm:text-sm font-medium px-3.5 py-1 rounded-full text-center shadow">
+                  ${s.statusHTML}
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md">${tricksHTML}</div>
             </div>
           </div>
 
-          <div class="flex-1 flex flex-col items-center w-full">
-            <div class="mb-2 flex flex-wrap items-center justify-center gap-2">
-              <div class="bg-black/50 border border-white/20 text-emerald-100 text-xs sm:text-sm font-medium px-3.5 py-1 rounded-full text-center shadow">
-                ${s.statusHTML}
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md">${tricksHTML}</div>
-          </div>
+          ${eastSeatHTML}
         </div>
 
         <!-- BOTTOM: Human Hand & Action Bar -->
         <div class="flex flex-col items-center">
-          <div class="flex items-center gap-2 mb-1">
+          <div class="flex items-center gap-2 mb-1 flex-wrap justify-center">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
               Tu Mano
             </span>
+            <div id="truco-speech-0" class="${mySpeech ? '' : 'hidden'} speech-bubble bg-yellow-200 text-stone-950 font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-yellow-400">${mySpeech}</div>
             ${debug ? `<span class="text-[11px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-md">Envido: ${e0} | Flor: ${f0.hasFlor ? f0.points : 'No'}</span>` : ''}
             ${debug ? `<button onclick="window._trucoDebugDeal()" class="btn-game bg-amber-500 hover:bg-amber-400 text-stone-950 text-[11px] font-bold px-2.5 py-0.5 rounded-md">↻ Nueva Mano</button>` : ''}
           </div>
@@ -1017,31 +1216,36 @@
   window._trucoCallRaise = () => callTrucoRaise(0);
   window._trucoRespTruco = (act) => respondTruco(0, act);
   window._trucoFold = () => foldHand(0);
+  window._trucoSignal = (sig) => sendPartnerSignal(sig);
   window._trucoNextHand = () => dealNewHand(true);
   window._trucoDebugDeal = () => dealNewHand(false);
 
   RoU.registerGame({
     id: 'truco',
     name: 'Truco Uruguayo',
-    playerModes: [2],
-    getPlayerCount: () => 2,
-    setPlayerCount: () => {},
+    playerModes: [2, 4],
+    getPlayerCount: () => s.playerCount,
+    setPlayerCount: (n) => {
+      if (n !== 2 && n !== 4) return;
+      s.playerCount = n;
+      startNewMatch();
+    },
     rulesHTML: `
       <div>
-        <h3 class="text-amber-300 font-bold mb-1">1. Muestra y Piezas</h3>
-        <p>Se reparten 3 cartas a cada jugador y se da vuelta 1 carta como <strong>Muestra</strong>. Las 5 <strong>Piezas</strong> del palo de la Muestra son (de mayor a menor): <strong>2, 4, 5, 11 (Caballo) y 10 (Sota)</strong>. Si la Muestra es una de esas 5 cartas, el <strong>12 (Rey)</strong> de ese palo ocupa su lugar y hereda su jerarquía y valor.</p>
+        <h3 class="text-amber-300 font-bold mb-1">1. Muestra, Piezas y Parejas (2P o 4P)</h3>
+        <p>Se juega a 2P o en parejas de 4P (<strong>Nosotros: Vos + IA Norte</strong> vs <strong>Ellos: IA Oeste + IA Este</strong>). Las 5 <strong>Piezas</strong> del palo de la Muestra son (de mayor a menor): <strong>2, 4, 5, 11 (Caballo) y 10 (Sota)</strong>; si la Muestra es una de ellas, el <strong>12 (Rey)</strong> ocupa su lugar.</p>
       </div>
       <div>
-        <h3 class="text-amber-300 font-bold mb-1">2. Jerarquía del Truco (Mayor a Menor)</h3>
-        <p class="text-xs text-stone-300">1) 2 de Muestra • 2) 4 de Muestra • 3) 5 de Muestra • 4) 11 de Muestra • 5) 10 de Muestra • 6) 1 de Espadas • 7) 1 de Bastos • 8) 7 de Espadas • 9) 7 de Oros • 10) Todos los 3 • 11) Otros 2 • 12) 1 de Oros/Copas • 13) Otros 12 • 14) Otros 11 • 15) Otros 10 • 16) 7 de Copas/Bastos • 17) Todos los 6 • 18) Otros 5 • 19) Otros 4.</p>
+        <h3 class="text-amber-300 font-bold mb-1">2. Expresiones y Señas en Pareja</h3>
+        <p><strong>«Vení a mí» / «Vení»</strong>: tengo carta fuerte, vení conmigo.<br/>
+        <strong>«Voy a vos»</strong>: acompaño tu jugada.<br/>
+        <strong>«Jugá»</strong>: jugá tu carta normalmente.<br/>
+        <strong>«Gritá»</strong>: considerá cantar Truco o subir la apuesta.</p>
       </div>
       <div>
-        <h3 class="text-amber-300 font-bold mb-1">3. Flor y Envido</h3>
-        <p>Tienes <strong>Flor</strong> con 2 o 3 Piezas, 1 Pieza + 2 del mismo palo, o 3 del mismo palo (anula el Envido). <strong>Envido</strong> con 1 Pieza: valor de Pieza (30/29/28/27/27) + mayor carta común (1–7, figuras=0). Sin Pieza y 2 del mismo palo: 20 + suma. Empate gana el Mano.</p>
-      </div>
-      <div>
-        <h3 class="text-amber-300 font-bold mb-1">4. Truco y Pardas</h3>
-        <p>Mano base = 1 pt. Truco (2) → Retruco (3) → Vale 4 (4). Se juega a <strong>30 puntos</strong> (15 Malas + 15 Buenas).</p>
+        <h3 class="text-amber-300 font-bold mb-1">3. Jerarquía, Flor, Envido y Truco</h3>
+        <p class="text-xs text-stone-300 mb-1">Piezas (2, 4, 5, 11, 10 de Muestra) &gt; 1 Espadas &gt; 1 Bastos &gt; 7 Espadas &gt; 7 Oros &gt; Treses &gt; otros Doses &gt; 1 Oros/Copas &gt; 12 &gt; 11 &gt; 10 &gt; 7 Copas/Bastos &gt; Seises &gt; otros Cincos &gt; otros Cuatros.</p>
+        <p>Mano base = 1 pt; Truco (2) → Retruco (3) → Vale 4 (4), a <strong>30 puntos</strong> (15 Malas + 15 Buenas).</p>
       </div>
     `,
     mount: (stageEl) => {
