@@ -204,28 +204,42 @@ window.RoU = (function () {
     extra1 = '',
     extra2 = ''
   }) {
-    document.getElementById('scoreboard-2p').classList.remove('hidden');
+    const sb2p = document.getElementById('scoreboard-2p');
     const multi = document.getElementById('scoreboard-multi');
-    multi.classList.add('hidden');
-    multi.classList.remove('flex');
+    if (sb2p) sb2p.classList.remove('hidden');
+    if (multi) {
+      multi.classList.add('hidden');
+      multi.classList.remove('flex');
+    }
 
-    document.getElementById('score-p0-name').textContent = p0Name;
-    document.getElementById('score-p0-num').textContent = p0Score;
-    document.getElementById('score-p0-target').textContent = p0Target;
-    document.getElementById('score-p0-sub').textContent = p0Sub;
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    const setHTML = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = val;
+    };
 
-    document.getElementById('score-p1-name').textContent = p1Name;
-    document.getElementById('score-p1-num').textContent = p1Score;
-    document.getElementById('score-p1-target').textContent = p1Target;
-    document.getElementById('score-p1-sub').textContent = p1Sub;
+    setText('score-p0-name', p0Name);
+    setText('score-p0-num', p0Score);
+    setText('score-p0-target', p0Target);
+    setText('score-p0-sub', p0Sub);
 
-    document.getElementById('score-extra-1').innerHTML = extra1;
-    document.getElementById('score-extra-2').innerHTML = extra2;
+    setText('score-p1-name', p1Name);
+    setText('score-p1-num', p1Score);
+    setText('score-p1-target', p1Target);
+    setText('score-p1-sub', p1Sub);
+
+    setHTML('score-extra-1', extra1);
+    setHTML('score-extra-2', extra2);
   }
 
   function renderScoreboardMulti(items) {
-    document.getElementById('scoreboard-2p').classList.add('hidden');
+    const sb2p = document.getElementById('scoreboard-2p');
     const multi = document.getElementById('scoreboard-multi');
+    if (sb2p) sb2p.classList.add('hidden');
+    if (!multi) return;
     multi.classList.remove('hidden');
     multi.classList.add('flex');
 
@@ -251,15 +265,20 @@ window.RoU = (function () {
 
   function showMatchOver({ icon = '🏆', title = '¡Fin de la Partida!', subtitle = '' }) {
     const modal = document.getElementById('match-over-modal');
-    document.getElementById('match-winner-icon').textContent = icon;
-    document.getElementById('match-winner-title').textContent = title;
-    document.getElementById('match-winner-sub').textContent = subtitle;
+    if (!modal) return;
+    const iconEl = document.getElementById('match-winner-icon');
+    const titleEl = document.getElementById('match-winner-title');
+    const subEl = document.getElementById('match-winner-sub');
+    if (iconEl) iconEl.textContent = icon;
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = subtitle;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
 
   function hideMatchOver() {
     const modal = document.getElementById('match-over-modal');
+    if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
   }
@@ -297,7 +316,13 @@ window.RoU = (function () {
 
   function switchGame(gameId) {
     const prev = getActiveGame();
-    if (prev && prev.unmount) prev.unmount();
+    if (prev && prev.unmount) {
+      try {
+        prev.unmount();
+      } catch (err) {
+        console.error('Error unmounting previous game:', err);
+      }
+    }
 
     hideMatchOver();
     activeGameId = gameId;
@@ -306,12 +331,16 @@ window.RoU = (function () {
     if (sel && sel.value !== gameId) sel.value = gameId;
 
     const stage = document.getElementById('game-stage');
+    if (!stage) return;
+
     const game = registry.get(gameId);
+    const rulesTitle = document.getElementById('rules-modal-title');
+    const rulesBody = document.getElementById('rules-modal-body');
 
     if (!game) {
       renderPlayerModeToggle(null);
-      document.getElementById('rules-modal-title').textContent = 'Reglas';
-      document.getElementById('rules-modal-body').innerHTML = '<p>Este módulo todavía no fue agregado al servidor.</p>';
+      if (rulesTitle) rulesTitle.textContent = 'Reglas';
+      if (rulesBody) rulesBody.innerHTML = '<p>Este módulo todavía no fue agregado al servidor.</p>';
       stage.innerHTML = `
         <div class="flex-1 flex flex-col items-center justify-center text-center p-6">
           <div class="text-4xl mb-2">🃏</div>
@@ -322,38 +351,61 @@ window.RoU = (function () {
       return;
     }
 
-    document.getElementById('rules-modal-title').textContent = `Reglas — ${game.name}`;
-    document.getElementById('rules-modal-body').innerHTML = game.rulesHTML || '';
+    if (rulesTitle) rulesTitle.textContent = `Reglas — ${game.name}`;
+    if (rulesBody) rulesBody.innerHTML = game.rulesHTML || '';
     renderPlayerModeToggle(game);
-    game.mount(stage);
+
+    try {
+      game.mount(stage);
+    } catch (err) {
+      console.error(`Error mounting game "${gameId}":`, err);
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center text-center p-6 text-rose-200">
+          <div class="text-3xl mb-2">⚠️</div>
+          <h2 class="font-display text-lg font-bold text-rose-300 mb-1">Error al iniciar ${game.name}</h2>
+          <p class="text-xs font-mono bg-black/40 px-3 py-2 rounded-lg max-w-lg">${err.message || err}</p>
+        </div>
+      `;
+    }
   }
 
   function init() {
-    document.getElementById('debug-toggle').addEventListener('change', (e) => {
-      debugMode = e.target.checked;
-      const g = getActiveGame();
-      if (g && g.onDebugChange) g.onDebugChange(debugMode);
-      else if (g && g.render) g.render();
-    });
+    const debugToggle = document.getElementById('debug-toggle');
+    if (debugToggle) {
+      debugToggle.addEventListener('change', (e) => {
+        debugMode = e.target.checked;
+        const g = getActiveGame();
+        if (g && g.onDebugChange) g.onDebugChange(debugMode);
+        else if (g && g.render) g.render();
+      });
+    }
 
-    document.getElementById('btn-rules').addEventListener('click', () => {
-      const m = document.getElementById('rules-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    });
+    const rulesModal = document.getElementById('rules-modal');
+    const btnRules = document.getElementById('btn-rules');
+    const btnCloseRules = document.getElementById('btn-close-rules');
 
-    document.getElementById('btn-close-rules').addEventListener('click', () => {
-      const m = document.getElementById('rules-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    });
+    if (btnRules && rulesModal) {
+      btnRules.addEventListener('click', () => {
+        rulesModal.classList.remove('hidden');
+        rulesModal.classList.add('flex');
+      });
+    }
 
-    document.getElementById('rules-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'rules-modal') {
-        e.target.classList.add('hidden');
-        e.target.classList.remove('flex');
-      }
-    });
+    if (btnCloseRules && rulesModal) {
+      btnCloseRules.addEventListener('click', () => {
+        rulesModal.classList.add('hidden');
+        rulesModal.classList.remove('flex');
+      });
+    }
+
+    if (rulesModal) {
+      rulesModal.addEventListener('click', (e) => {
+        if (e.target.id === 'rules-modal') {
+          rulesModal.classList.add('hidden');
+          rulesModal.classList.remove('flex');
+        }
+      });
+    }
 
     const restartActive = () => {
       hideMatchOver();
@@ -361,14 +413,64 @@ window.RoU = (function () {
       if (g && g.startNewMatch) g.startNewMatch();
     };
 
-    document.getElementById('btn-new-game').addEventListener('click', restartActive);
-    document.getElementById('btn-play-again').addEventListener('click', restartActive);
+    const btnNewGame = document.getElementById('btn-new-game');
+    if (btnNewGame) btnNewGame.addEventListener('click', restartActive);
 
-    document.getElementById('btn-toggle-log').addEventListener('click', (e) => {
-      const logEl = document.getElementById('action-log');
-      const hidden = logEl.classList.toggle('hidden');
-      e.target.textContent = hidden ? 'Mostrar' : 'Ocultar';
-    });
+    const btnPlayAgain = document.getElementById('btn-play-again');
+    if (btnPlayAgain) btnPlayAgain.addEventListener('click', restartActive);
+
+    const btnToggleLog = document.getElementById('btn-toggle-log');
+    if (btnToggleLog) {
+      btnToggleLog.addEventListener('click', (e) => {
+        const logEl = document.getElementById('action-log');
+        if (!logEl) return;
+        const hidden = logEl.classList.toggle('hidden');
+        e.target.textContent = hidden ? 'Mostrar' : 'Ocultar';
+      });
+    }
+
+    // Fullscreen button (with graceful focus-mode fallback for iOS Safari)
+    const fsBtn = document.getElementById('btn-fullscreen');
+    const updateFsLabel = () => {
+      if (!fsBtn) return;
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('focus-mode'));
+      fsBtn.textContent = isFs ? '✕ Salir' : '⛶ Full';
+    };
+
+    if (fsBtn) {
+      fsBtn.addEventListener('click', () => {
+        try {
+          const docEl = document.documentElement;
+          const inNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+          const supportsNativeFs = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+
+          if (supportsNativeFs) {
+            if (!inNativeFs) {
+              const req = docEl.requestFullscreen ? docEl.requestFullscreen() : docEl.webkitRequestFullscreen();
+              if (req && req.catch) {
+                req.catch(() => {
+                  document.body.classList.toggle('focus-mode');
+                  updateFsLabel();
+                });
+              }
+            } else {
+              if (document.exitFullscreen) document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+          } else {
+            document.body.classList.toggle('focus-mode');
+            updateFsLabel();
+          }
+        } catch (err) {
+          console.warn('Fullscreen toggle fallback:', err);
+          document.body.classList.toggle('focus-mode');
+          updateFsLabel();
+        }
+      });
+    }
+
+    document.addEventListener('fullscreenchange', updateFsLabel);
+    document.addEventListener('webkitfullscreenchange', updateFsLabel);
 
     // Start first available registered game
     const firstId = registry.keys().next().value || 'escoba';
