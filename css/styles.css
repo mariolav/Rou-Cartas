@@ -1,0 +1,172 @@
+:root {
+  --felt-light: #15603e;
+  --felt-mid: #0e472d;
+  --felt-dark: #072c1b;
+  --wood-dark: #3b2214;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #161210;
+  color: #f8fafc;
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Cinzel', serif;
+}
+
+/* Casino Green Felt Table with Wood Rail */
+.felt-table {
+  background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    0 18px 40px rgba(0, 0, 0, 0.65);
+  border: 10px solid var(--wood-dark);
+  outline: 2px solid #78482a;
+  position: relative;
+}
+
+/* Spanish Card Styling — Classic Baraja Española (Wikimedia 12x5 Sprite) */
+.playing-card {
+  width: 68px;
+  height: 104px;
+  border-radius: 7px;
+  background-color: #ffffff;
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+  position: relative;
+  user-select: none;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .playing-card {
+    width: 80px;
+    height: 123px;
+  }
+}
+
+.playing-card.small-card {
+  width: 54px;
+  height: 83px;
+  border-radius: 6px;
+}
+
+@media (min-width: 768px) {
+  .playing-card.small-card {
+    width: 64px;
+    height: 98px;
+  }
+}
+
+.playing-card.mini-card {
+  width: 36px;
+  height: 55px;
+  border-radius: 5px;
+}
+
+@media (min-width: 768px) {
+  .playing-card.mini-card {
+    width: 44px;
+    height: 68px;
+  }
+}
+
+/* Sprite layer slicing Baraja_española_completa.png (2496x1595 = 12 cols x 5 rows) */
+.card-sprite-face {
+  width: 100%;
+  height: 100%;
+  background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/e0/Baraja_espa%C3%B1ola_completa.png');
+  background-size: 1200% 500%;
+  background-repeat: no-repeat;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.playing-card.playable {
+  cursor: pointer;
+}
+
+.playing-card.playable:hover {
+  transform: translateY(-10px) scale(1.05);
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2px #facc15;
+  z-index: 20;
+}
+
+.playing-card.card-selected {
+  transform: translateY(-12px) scale(1.05);
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2.5px #facc15;
+  z-index: 25;
+}
+
+.playing-card.table-selected {
+  transform: translateY(-6px) scale(1.04);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.65), 0 0 0 3px #34d399;
+  z-index: 20;
+}
+
+.playing-card.pieza-glow {
+  box-shadow:
+    0 6px 20px rgba(234, 179, 8, 0.55),
+    inset 0 0 0 2px #d9a425,
+    0 0 0 1.5px rgba(250, 204, 21, 0.7);
+}
+
+.card-enter {
+  animation: cardDrop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Speech Bubble */
+.speech-bubble {
+  position: relative;
+  animation: popIn 0.22s ease-out;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Action Buttons */
+.btn-game {
+  transition: all 0.15s ease;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.btn-game:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.btn-game:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Custom Scrollbar */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+}

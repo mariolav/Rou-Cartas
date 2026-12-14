@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoU-Cartas — Juegos de Baraja Española</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden p-2 sm:p-2.5 select-none">
+
+  <!-- TOP BAR: Game Selector, Player Mode, Scoreboard & Controls -->
+  <header class="w-full max-w-7xl mx-auto mb-2 bg-stone-950/95 border-2 border-amber-500/40 rounded-2xl px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2.5 shadow-2xl shrink-0">
+    <!-- Left: Brand, Game Dropdown & Player Count Toggle -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-display font-bold text-amber-400 text-sm tracking-wide">RoU-Cartas</span>
+
+          <!-- Game Selector -->
+          <select id="game-selector" onchange="RoU.switchGame(this.value)" class="bg-stone-900 text-amber-200 border border-amber-500/50 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+            <option value="escoba">🧹 Escoba de 15</option>
+            <option value="brisca">🃏 Brisca</option>
+            <option value="truco">⚔️ Truco Uruguayo</option>
+            <option value="conga">🎴 Conga</option>
+            <option value="tute">👑 Tute Cabrero</option>
+            <option value="mus">🎭 Mus</option>
+            <option value="desconfio">🤥 Desconfío</option>
+            <option value="culosucio">🍑 Culo Sucio</option>
+          </select>
+
+          <!-- Dynamic Player Count Toggle (e.g., 2P / 3P / 4P) -->
+          <div id="player-mode-toggle" class="inline-flex bg-stone-900 border border-stone-700 rounded-lg p-0.5"></div>
+        </div>
+
+        <div class="flex items-center gap-1.5 mt-1">
+          <span id="header-mano-badge" class="text-[11px] font-semibold text-emerald-300 bg-emerald-950/90 border border-emerald-700/70 px-2 py-0.5 rounded-md">
+            Mano: Vos
+          </span>
+          <span id="header-round-badge" class="text-[11px] text-stone-400 font-medium">Ronda #1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: 2P / 2-Team Scoreboard -->
+    <div id="scoreboard-2p" class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-stone-900 border border-amber-500/35 rounded-xl px-3.5 py-1.5 shadow-inner">
+      <div class="flex items-center gap-2.5">
+        <div class="text-right">
+          <div id="score-p0-name" class="text-xs uppercase tracking-wider text-emerald-400 font-extrabold">VOS</div>
+          <div id="score-p0-sub" class="text-[11px] text-amber-200/90 font-semibold">0 pts</div>
+        </div>
+        <div class="bg-stone-950 border border-emerald-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
+          <span id="score-p0-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p0-target" class="text-[11px] text-stone-400 font-bold">/15</span>
+        </div>
+      </div>
+
+      <div class="h-9 w-px bg-stone-700"></div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="bg-stone-950 border border-rose-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
+          <span id="score-p1-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p1-target" class="text-[11px] text-stone-400 font-bold">/15</span>
+        </div>
+        <div class="text-left">
+          <div id="score-p1-name" class="text-xs uppercase tracking-wider text-rose-400 font-extrabold">IA</div>
+          <div id="score-p1-sub" class="text-[11px] text-amber-200/90 font-semibold">0 pts</div>
+        </div>
+      </div>
+
+      <div id="scoreboard-2p-extra" class="hidden xl:flex flex-col gap-0.5 pl-3 border-l border-stone-700 text-[11px]">
+        <div id="score-extra-1" class="text-amber-300 font-semibold"></div>
+        <div id="score-extra-2" class="text-sky-300 font-medium"></div>
+      </div>
+    </div>
+
+    <!-- Center (Multi-Player): 3P/4P Compact Scoreboard -->
+    <div id="scoreboard-multi" class="hidden flex-wrap items-center justify-center gap-2 sm:gap-3 bg-stone-900 border border-amber-500/35 rounded-xl px-3 py-1.5 shadow-inner"></div>
+
+    <!-- Right: Debug Toggle, Rules, New Game -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <label class="flex items-center gap-1.5 cursor-pointer bg-stone-800 hover:bg-stone-700/80 border border-stone-600/80 px-2.5 py-1.5 rounded-xl text-xs font-medium transition">
+        <input id="debug-toggle" type="checkbox" class="sr-only peer" />
+        <div class="w-8 h-4 bg-stone-600 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+        <span class="text-stone-200">Debug</span>
+      </label>
+
+      <button id="btn-rules" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+        Reglas
+      </button>
+
+      <button id="btn-new-game" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
+        Nueva Partida
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: Green Felt Table + Compact Log -->
+  <main class="w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5">
+    <!-- GREEN FELT TABLE (Active Game renders here) -->
+    <section id="game-stage" class="felt-table flex-1 min-h-0 rounded-3xl p-2.5 sm:p-4 flex flex-col justify-between overflow-y-auto lg:overflow-hidden"></section>
+
+    <!-- SIDEBAR: Action Log -->
+    <aside class="w-full lg:w-64 bg-stone-900/90 border border-stone-700/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[220px] lg:max-h-none lg:h-full shrink-0">
+      <div class="px-3 py-2 bg-stone-950/80 border-b border-stone-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Registro</span>
+        <button id="btn-toggle-log" class="lg:hidden text-xs text-amber-400 hover:underline">Ocultar</button>
+      </div>
+      <div id="action-log" class="flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
+    </aside>
+  </main>
+
+  <!-- RULES MODAL -->
+  <div id="rules-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-stone-950 border-b border-stone-800 flex items-center justify-between">
+        <h2 id="rules-modal-title" class="font-display text-lg font-bold text-amber-400">Reglas</h2>
+        <button id="btn-close-rules" class="text-stone-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="rules-modal-body" class="p-5 overflow-y-auto custom-scroll space-y-4 text-sm text-stone-300 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- MATCH OVER MODAL -->
+  <div id="match-over-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-amber-500/70 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div id="match-winner-icon" class="text-5xl mb-2">🏆</div>
+      <h2 id="match-winner-title" class="font-display text-2xl font-bold text-amber-400 mb-1">¡Fin de la Partida!</h2>
+      <p id="match-winner-sub" class="text-sm text-stone-300 mb-5"></p>
+      <button id="btn-play-again" class="btn-game w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm">
+        Jugar Otra Partida
+      </button>
+    </div>
+  </div>
+
+  <!-- Shared Core Engine -->
+  <script src="js/core.js"></script>
+
+  <!-- Game Modules (Missing modules fail silently until added) -->
+  <script src="js/escoba.js"></script>
+  <script src="js/brisca.js"></script>
+  <script src="js/truco.js"></script>
+  <script src="js/conga.js"></script>
+  <script src="js/tute.js"></script>
+  <script src="js/mus.js"></script>
+  <script src="js/desconfio.js"></script>
+  <script src="js/culosucio.js"></script>
+
+  <script>
+    window.onload = function () {
+      RoU.init();
+    };
+  </script>
+</body>
+</html>
