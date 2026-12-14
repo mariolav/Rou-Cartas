@@ -8,12 +8,201 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    :root {
+      --felt-light: #15603e;
+      --felt-mid: #0e472d;
+      --felt-dark: #072c1b;
+      --wood-dark: #3b2214;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #161210;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Casino Green Felt Table with Wood Rail */
+    .felt-table {
+      background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+      box-shadow:
+        inset 0 0 60px rgba(0, 0, 0, 0.55),
+        0 14px 32px rgba(0, 0, 0, 0.65);
+      border: 5px solid var(--wood-dark);
+      outline: 1.5px solid #78482a;
+      position: relative;
+    }
+
+    @media (min-width: 768px) {
+      .felt-table {
+        border-width: 10px;
+        outline-width: 2px;
+      }
+    }
+
+    /* Spanish Card Styling — Fluid Responsive Scaling for Phones & Wide Screens */
+    .playing-card {
+      width: clamp(48px, 14.5vw, 82px);
+      aspect-ratio: 68 / 104;
+      height: auto;
+      border-radius: 7px;
+      background-color: #ffffff;
+      box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.5),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+      position: relative;
+      user-select: none;
+      touch-action: manipulation;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .playing-card.small-card {
+      width: clamp(40px, 11.5vw, 64px);
+      aspect-ratio: 68 / 104;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .playing-card.mini-card {
+      width: clamp(28px, 8vw, 44px);
+      aspect-ratio: 68 / 104;
+      height: auto;
+      border-radius: 5px;
+    }
+
+    /* Fullscreen / Compact Focus Mode (also acts as iOS Safari fallback) */
+    body.focus-mode #log-sidebar {
+      display: none;
+    }
+
+    body.focus-mode {
+      padding: 0.25rem;
+    }
+
+    /* Sprite layer slicing Baraja_española_completa.png (2496x1595 = 12 cols x 5 rows) */
+    .card-sprite-face {
+      width: 100%;
+      height: 100%;
+      background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/e0/Baraja_espa%C3%B1ola_completa.png');
+      background-size: 1200% 500%;
+      background-repeat: no-repeat;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    .playing-card.playable {
+      cursor: pointer;
+    }
+
+    .playing-card.playable:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2px #facc15;
+      z-index: 20;
+    }
+
+    .playing-card.pieza-glow {
+      box-shadow:
+        0 6px 20px rgba(234, 179, 8, 0.55),
+        inset 0 0 0 2px #d9a425,
+        0 0 0 1.5px rgba(250, 204, 21, 0.7);
+    }
+
+    .playing-card.card-selected,
+    .playing-card.conga-selected {
+      transform: translateY(-12px) scale(1.05);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2.5px #facc15;
+      z-index: 25;
+    }
+
+    .playing-card.table-selected {
+      transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6), 0 0 0 2.5px #34d399;
+      z-index: 20;
+    }
+
+    .card-enter {
+      animation: cardDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardDrop {
+      from {
+        opacity: 0;
+        transform: translateY(-16px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 0 7px 7px 7px;
+      border-style: solid;
+      border-color: transparent transparent #fef08a transparent;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(-4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Action Buttons */
+    .btn-game {
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      touch-action: manipulation;
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-game:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+  </style>
 </head>
-<body class="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden p-2 sm:p-2.5 select-none">
+<body class="flex flex-col min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden p-1 sm:p-2 select-none">
 
   <!-- TOP BAR: Game Selector, Player Mode, Scoreboard & Controls -->
-  <header class="w-full max-w-7xl mx-auto mb-2 bg-stone-950/95 border-2 border-amber-500/40 rounded-2xl px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2.5 shadow-2xl shrink-0">
+  <header class="w-full max-w-[1800px] mx-auto mb-1.5 sm:mb-2 bg-stone-950/95 border-2 border-amber-500/40 rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xl shrink-0">
     <!-- Left: Brand, Game Dropdown & Player Count Toggle -->
     <div class="flex items-center gap-2 flex-wrap">
       <div>
@@ -21,11 +210,12 @@
           <span class="font-display font-bold text-amber-400 text-sm tracking-wide">RoU-Cartas</span>
 
           <!-- Game Selector -->
-          <select id="game-selector" onchange="RoU.switchGame(this.value)" class="bg-stone-900 text-amber-200 border border-amber-500/50 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+          <select id="game-selector" onchange="if (window.RoU) RoU.switchGame(this.value)" class="bg-stone-900 text-amber-200 border border-amber-500/50 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
             <option value="escoba">🧹 Escoba de 15</option>
             <option value="brisca">🃏 Brisca</option>
             <option value="truco">⚔️ Truco Uruguayo</option>
             <option value="conga">🎴 Conga</option>
+            <option value="tuteclasico">🏅 Tute Clásico</option>
             <option value="tute">👑 Tute Cabrero</option>
             <option value="mus">🎭 Mus</option>
             <option value="desconfio">🤥 Desconfío</option>
@@ -80,7 +270,7 @@
     <!-- Center (Multi-Player): 3P/4P Compact Scoreboard -->
     <div id="scoreboard-multi" class="hidden flex-wrap items-center justify-center gap-2 sm:gap-3 bg-stone-900 border border-amber-500/35 rounded-xl px-3 py-1.5 shadow-inner"></div>
 
-    <!-- Right: Debug Toggle, Rules, New Game -->
+    <!-- Right: Debug Toggle, Rules, Fullscreen, New Game -->
     <div class="flex items-center gap-1.5 flex-wrap">
       <label class="flex items-center gap-1.5 cursor-pointer bg-stone-800 hover:bg-stone-700/80 border border-stone-600/80 px-2.5 py-1.5 rounded-xl text-xs font-medium transition">
         <input id="debug-toggle" type="checkbox" class="sr-only peer" />
@@ -92,6 +282,10 @@
         Reglas
       </button>
 
+      <button id="btn-fullscreen" title="Pantalla completa" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+        ⛶ Full
+      </button>
+
       <button id="btn-new-game" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
         Nueva Partida
       </button>
@@ -99,17 +293,17 @@
   </header>
 
   <!-- MAIN WORKSPACE: Green Felt Table + Compact Log -->
-  <main class="w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5">
+  <main class="w-full max-w-[1800px] mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-2">
     <!-- GREEN FELT TABLE (Active Game renders here) -->
-    <section id="game-stage" class="felt-table flex-1 min-h-0 rounded-3xl p-2.5 sm:p-4 flex flex-col justify-between overflow-y-auto lg:overflow-hidden"></section>
+    <section id="game-stage" class="felt-table flex-1 min-h-0 rounded-2xl sm:rounded-3xl p-1.5 sm:p-4 flex flex-col justify-between overflow-y-auto lg:overflow-hidden"></section>
 
     <!-- SIDEBAR: Action Log -->
-    <aside class="w-full lg:w-64 bg-stone-900/90 border border-stone-700/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[220px] lg:max-h-none lg:h-full shrink-0">
+    <aside id="log-sidebar" class="w-full lg:w-60 xl:w-64 bg-stone-900/90 border border-stone-700/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[180px] lg:max-h-none lg:h-full shrink-0">
       <div class="px-3 py-2 bg-stone-950/80 border-b border-stone-800 flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Registro</span>
-        <button id="btn-toggle-log" class="lg:hidden text-xs text-amber-400 hover:underline">Ocultar</button>
+        <button id="btn-toggle-log" class="lg:hidden text-xs text-amber-400 hover:underline">Mostrar</button>
       </div>
-      <div id="action-log" class="flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
+      <div id="action-log" class="hidden lg:block flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
     </aside>
   </main>
 
@@ -139,11 +333,12 @@
   <!-- Shared Core Engine -->
   <script src="js/core.js"></script>
 
-  <!-- Game Modules (Missing modules fail silently until added) -->
+  <!-- Game Modules -->
   <script src="js/escoba.js"></script>
   <script src="js/brisca.js"></script>
   <script src="js/truco.js"></script>
   <script src="js/conga.js"></script>
+  <script src="js/tuteclasico.js"></script>
   <script src="js/tute.js"></script>
   <script src="js/mus.js"></script>
   <script src="js/desconfio.js"></script>
@@ -151,7 +346,27 @@
 
   <script>
     window.onload = function () {
-      RoU.init();
+      try {
+        if (window.RoU && typeof window.RoU.init === 'function') {
+          window.RoU.init();
+        } else {
+          const stage = document.getElementById('game-stage');
+          if (stage) {
+            stage.innerHTML = `
+              <div class="flex-1 flex flex-col items-center justify-center text-center p-6 text-amber-200">
+                <div class="text-4xl mb-2">🃏</div>
+                <h2 class="font-display text-lg font-bold text-amber-300 mb-1">RoU-Cartas listo para servidor</h2>
+                <p class="text-xs text-emerald-100/85 max-w-md">
+                  No se encontró <code class="bg-black/40 px-1.5 py-0.5 rounded">js/core.js</code> en este entorno (normal en Vista Previa).
+                  Guarda este archivo como <strong>index.html</strong> junto a tu carpeta <strong>js/</strong> y despliega en tu servidor.
+                </p>
+              </div>
+            `;
+          }
+        }
+      } catch (err) {
+        console.error('Error starting RoU-Cartas:', err);
+      }
     };
   </script>
 </body>
