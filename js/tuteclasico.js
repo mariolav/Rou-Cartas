@@ -1,6 +1,6 @@
 /**
  * RoU-Cartas — Tute Clásico (js/tuteclasico.js)
- * Based on Wikipedia Tute rules today:
+ * Based on Wikipedia Tute rules:
  *  - 2P (Tute Habanero): 8 cards dealt each, pinte placed under draw pile; free play while deck has cards,
  *    strict follow-suit/montar/fallar/pisar once deck is depleted, pinte exchange (7 or 2).
  *  - 4P (Tute por Parejas: Vos+IA Norte vs IA Oeste+IA Este): 10 cards each (all 40 dealt), last card sets trump,
@@ -9,6 +9,11 @@
  *  - Scoring: As=11, Tres=10, Rey=4, Caballo=3, Sota=2 (120 pts) + 10 de últimas + cantes. First to 3 games (juegos) wins!
  */
 (function () {
+  if (typeof window.RoU === 'undefined') {
+    console.warn('RoU core engine not loaded yet — skipping js/tuteclasico.js.');
+    return;
+  }
+
   const TARGET_GAMES = 3;
   const STRENGTH = { 1: 10, 3: 9, 12: 8, 11: 7, 10: 6, 7: 5, 6: 4, 5: 3, 4: 2, 2: 1 };
   const CARD_PTS = { 1: 11, 3: 10, 12: 4, 11: 3, 10: 2 };
@@ -61,6 +66,7 @@
   }
 
   function sortHandBySuit(hand) {
+    if (!s.pinta || !Array.isArray(hand)) return;
     hand.sort((a, b) => {
       const aT = a.suit === s.pinta.suit ? -1 : RoU.SUITS.indexOf(a.suit);
       const bT = b.suit === s.pinta.suit ? -1 : RoU.SUITS.indexOf(b.suit);
@@ -286,77 +292,82 @@
   }
 
   function playCard(playerIdx, cardIdx) {
-    if (s.phase !== 'PLAY' || s.turnIndex !== playerIdx) return;
-    const hand = s.hands[playerIdx];
-    const legal = getLegalCardIndices(hand);
-    if (!legal.includes(cardIdx)) return;
+    try {
+      if (s.phase !== 'PLAY' || s.turnIndex !== playerIdx) return;
+      const hand = s.hands[playerIdx];
+      if (!hand) return;
+      const legal = getLegalCardIndices(hand);
+      if (!legal.includes(cardIdx)) return;
 
-    s.pendingCantes = [];
-    s.canDeclareTute = false;
+      s.pendingCantes = [];
+      s.canDeclareTute = false;
 
-    const [card] = hand.splice(cardIdx, 1);
-    s.trick.push({ playerIdx, card });
-    RoU.addLog(`${pName(playerIdx)} jugó <strong>${RoU.cardLabel(card)}</strong>.`, teamOf(playerIdx) === 0 ? 'info' : 'ai');
+      const [card] = hand.splice(cardIdx, 1);
+      s.trick.push({ playerIdx, card });
+      RoU.addLog(`${pName(playerIdx)} jugó <strong>${RoU.cardLabel(card)}</strong>.`, teamOf(playerIdx) === 0 ? 'info' : 'ai');
 
-    if (s.trick.length === s.playerCount) {
-      s.phase = 'TRICK_PAUSE';
-      const winner = evaluateTrickWinner(s.trick);
-      const winTeam = teamOf(winner);
-      const pts = s.trick.reduce((acc, e) => acc + cardPts(e.card), 0);
-      const isLastTrick = s.hands.every(h => h.length === 0) && (s.playerCount === 4 || (s.deck.length === 0 && s.pintaTaken));
-      const bonus = isLastTrick ? 10 : 0;
+      if (s.trick.length === s.playerCount) {
+        s.phase = 'TRICK_PAUSE';
+        const winner = evaluateTrickWinner(s.trick);
+        const winTeam = teamOf(winner);
+        const pts = s.trick.reduce((acc, e) => acc + cardPts(e.card), 0);
+        const isLastTrick = s.hands.every(h => h.length === 0) && (s.playerCount === 4 || (s.deck.length === 0 && s.pintaTaken));
+        const bonus = isLastTrick ? 10 : 0;
 
-      s.teamPts[winTeam] += pts + bonus;
-      s.lastTrickWinner = winner;
+        s.teamPts[winTeam] += pts + bonus;
+        s.lastTrickWinner = winner;
 
-      RoU.addLog(`Baza para <strong>${pName(winner)}</strong> (+${pts}${bonus ? ' + 10 últimas' : ''} pts).`, winTeam === 0 ? 'win' : 'ai');
-      render();
+        RoU.addLog(`Baza para <strong>${pName(winner)}</strong> (+${pts}${bonus ? ' + 10 últimas' : ''} pts).`, winTeam === 0 ? 'win' : 'ai');
+        render();
 
-      s.aiTimer = setTimeout(() => {
-        if (s.playerCount === 2 && !s.pintaTaken) {
-          const loser = 1 - winner;
-          const c1 = draw2PCard();
-          const c2 = draw2PCard();
-          if (c1) s.hands[winner].push(c1);
-          if (c2) s.hands[loser].push(c2);
-          s.hands.forEach(sortHandBySuit);
-          if (s.pintaTaken) {
-            RoU.addLog('Se terminó el mazo — ahora es obligatorio asistir, montar, fallar y pisar.', 'system');
-          }
-        }
-
-        s.trick = [];
-        if (isLastTrick) {
-          finishRound();
-        } else {
-          s.turnIndex = winner;
-          s.phase = 'PLAY';
-          s.pendingCantes = getAvailableCantes(winner);
-          s.canDeclareTute = checkHasTute(winner);
-
-          // AI swaps pinte or sings cantes automatically on its turn
-          if (winner !== 0) {
-            if (getPinteExchangeIndex(winner) >= 0) {
-              exchangePinte(winner);
-              s.pendingCantes = getAvailableCantes(winner);
-              s.canDeclareTute = checkHasTute(winner);
-            }
-            if (s.canDeclareTute) {
-              return declareTute(winner);
-            }
-            while (s.pendingCantes.length > 0) {
-              singCante(winner, s.pendingCantes[0]);
+        s.aiTimer = setTimeout(() => {
+          if (s.playerCount === 2 && !s.pintaTaken) {
+            const loser = 1 - winner;
+            const c1 = draw2PCard();
+            const c2 = draw2PCard();
+            if (c1) s.hands[winner].push(c1);
+            if (c2) s.hands[loser].push(c2);
+            s.hands.forEach(sortHandBySuit);
+            if (s.pintaTaken) {
+              RoU.addLog('Se terminó el mazo — ahora es obligatorio asistir, montar, fallar y pisar.', 'system');
             }
           }
 
-          render();
-          checkTurn();
-        }
-      }, 900);
-    } else {
-      s.turnIndex = (playerIdx + 1) % s.playerCount;
-      render();
-      checkTurn();
+          s.trick = [];
+          if (isLastTrick) {
+            finishRound();
+          } else {
+            s.turnIndex = winner;
+            s.phase = 'PLAY';
+            s.pendingCantes = getAvailableCantes(winner);
+            s.canDeclareTute = checkHasTute(winner);
+
+            // AI swaps pinte or sings cantes automatically on its turn
+            if (winner !== 0) {
+              if (getPinteExchangeIndex(winner) >= 0) {
+                exchangePinte(winner);
+                s.pendingCantes = getAvailableCantes(winner);
+                s.canDeclareTute = checkHasTute(winner);
+              }
+              if (s.canDeclareTute) {
+                return declareTute(winner);
+              }
+              while (s.pendingCantes.length > 0) {
+                singCante(winner, s.pendingCantes[0]);
+              }
+            }
+
+            render();
+            checkTurn();
+          }
+        }, 900);
+      } else {
+        s.turnIndex = (playerIdx + 1) % s.playerCount;
+        render();
+        checkTurn();
+      }
+    } catch (err) {
+      console.error('Error in Tute Clásico playCard:', err);
     }
   }
 
