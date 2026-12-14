@@ -419,55 +419,77 @@ window.RoU = (function () {
     const btnPlayAgain = document.getElementById('btn-play-again');
     if (btnPlayAgain) btnPlayAgain.addEventListener('click', restartActive);
 
+    const toggleLogPanel = () => {
+      const sidebar = document.getElementById('log-sidebar');
+      const headerBtn = document.getElementById('btn-toggle-log-panel');
+      if (!sidebar) return;
+      const isHidden = sidebar.classList.toggle('hidden');
+      sidebar.classList.toggle('flex', !isHidden);
+      if (headerBtn) {
+        headerBtn.classList.toggle('bg-amber-500/25', !isHidden);
+        headerBtn.classList.toggle('border-amber-400', !isHidden);
+        headerBtn.classList.toggle('text-amber-200', !isHidden);
+      }
+    };
+
+    const btnToggleLogPanel = document.getElementById('btn-toggle-log-panel');
+    if (btnToggleLogPanel) btnToggleLogPanel.addEventListener('click', toggleLogPanel);
+
     const btnToggleLog = document.getElementById('btn-toggle-log');
-    if (btnToggleLog) {
-      btnToggleLog.addEventListener('click', (e) => {
-        const logEl = document.getElementById('action-log');
-        if (!logEl) return;
-        const hidden = logEl.classList.toggle('hidden');
-        e.target.textContent = hidden ? 'Mostrar' : 'Ocultar';
+    if (btnToggleLog) btnToggleLog.addEventListener('click', toggleLogPanel);
+
+    // Mobile ⚙️ options drawer toggle
+    const mobileMenuBtn = document.getElementById('btn-mobile-menu');
+    const headerControls = document.getElementById('header-controls');
+    if (mobileMenuBtn && headerControls) {
+      mobileMenuBtn.addEventListener('click', () => {
+        const isHidden = headerControls.classList.toggle('hidden');
+        headerControls.classList.toggle('flex', !isHidden);
+        mobileMenuBtn.classList.toggle('bg-amber-500/25', !isHidden);
       });
     }
 
-    // Fullscreen button (with graceful focus-mode fallback for iOS Safari)
+    // Fullscreen button (desktop + mobile, with graceful focus-mode fallback for iOS Safari)
     const fsBtn = document.getElementById('btn-fullscreen');
+    const fsMobileBtn = document.getElementById('btn-fullscreen-mobile');
     const updateFsLabel = () => {
-      if (!fsBtn) return;
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('focus-mode'));
-      fsBtn.textContent = isFs ? '✕ Salir' : '⛶ Full';
+      if (fsBtn) fsBtn.textContent = isFs ? '✕ Salir' : '⛶ Full';
+      if (fsMobileBtn) fsMobileBtn.textContent = isFs ? '✕' : '⛶';
     };
 
-    if (fsBtn) {
-      fsBtn.addEventListener('click', () => {
-        try {
-          const docEl = document.documentElement;
-          const inNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-          const supportsNativeFs = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+    const toggleFullscreen = () => {
+      try {
+        const docEl = document.documentElement;
+        const inNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        const supportsNativeFs = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
 
-          if (supportsNativeFs) {
-            if (!inNativeFs) {
-              const req = docEl.requestFullscreen ? docEl.requestFullscreen() : docEl.webkitRequestFullscreen();
-              if (req && req.catch) {
-                req.catch(() => {
-                  document.body.classList.toggle('focus-mode');
-                  updateFsLabel();
-                });
-              }
-            } else {
-              if (document.exitFullscreen) document.exitFullscreen();
-              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        if (supportsNativeFs) {
+          if (!inNativeFs) {
+            const req = docEl.requestFullscreen ? docEl.requestFullscreen() : docEl.webkitRequestFullscreen();
+            if (req && req.catch) {
+              req.catch(() => {
+                document.body.classList.toggle('focus-mode');
+                updateFsLabel();
+              });
             }
           } else {
-            document.body.classList.toggle('focus-mode');
-            updateFsLabel();
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
           }
-        } catch (err) {
-          console.warn('Fullscreen toggle fallback:', err);
+        } else {
           document.body.classList.toggle('focus-mode');
           updateFsLabel();
         }
-      });
-    }
+      } catch (err) {
+        console.warn('Fullscreen toggle fallback:', err);
+        document.body.classList.toggle('focus-mode');
+        updateFsLabel();
+      }
+    };
+
+    if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
+    if (fsMobileBtn) fsMobileBtn.addEventListener('click', toggleFullscreen);
 
     document.addEventListener('fullscreenchange', updateFsLabel);
     document.addEventListener('webkitfullscreenchange', updateFsLabel);

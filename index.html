@@ -49,10 +49,10 @@
 
     /* Spanish Card Styling — Fluid Responsive Scaling for Phones & Wide Screens */
     .playing-card {
-      width: clamp(48px, 14.5vw, 82px);
+      width: clamp(68px, 19vw, 112px);
       aspect-ratio: 68 / 104;
       height: auto;
-      border-radius: 7px;
+      border-radius: 8px;
       background-color: #ffffff;
       box-shadow:
         0 5px 12px rgba(0, 0, 0, 0.5),
@@ -66,17 +66,40 @@
     }
 
     .playing-card.small-card {
-      width: clamp(40px, 11.5vw, 64px);
+      width: clamp(54px, 14.5vw, 86px);
+      aspect-ratio: 68 / 104;
+      height: auto;
+      border-radius: 7px;
+    }
+
+    .playing-card.mini-card {
+      width: clamp(38px, 10vw, 58px);
       aspect-ratio: 68 / 104;
       height: auto;
       border-radius: 6px;
     }
 
-    .playing-card.mini-card {
-      width: clamp(28px, 8vw, 44px);
-      aspect-ratio: 68 / 104;
-      height: auto;
-      border-radius: 5px;
+    /* Larger Touch Targets for Phones & Tablets (even if Desktop Site mode is enabled) */
+    @media (pointer: coarse), (max-width: 1024px) {
+      .btn-game {
+        min-height: 42px;
+        padding: 0.5rem 0.9rem !important;
+        font-size: 0.9rem !important;
+        border-radius: 0.85rem !important;
+      }
+
+      header button,
+      header select,
+      header label {
+        min-height: 32px;
+        font-size: 0.78rem !important;
+      }
+
+      #player-mode-toggle button {
+        min-height: 28px;
+        padding: 0.15rem 0.5rem !important;
+        font-size: 0.72rem !important;
+      }
     }
 
     /* Fullscreen / Compact Focus Mode (also acts as iOS Safari fallback) */
@@ -192,72 +215,72 @@
       background: rgba(0, 0, 0, 0.2);
       border-radius: 6px;
     }
+  <!-- TOP BAR: Compact 2-row layout on phones, full bar on desktop -->
+  <header class="w-full max-w-[1800px] mx-auto mb-1 sm:mb-2 bg-stone-950/95 border border-amber-500/40 sm:border-2 rounded-xl sm:rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 sm:gap-2 shadow-2xl shrink-0">
+    <!-- Row 1: Brand (desktop), Game Dropdown, Player Toggle & Mobile Menu Buttons -->
+    <div class="flex items-center justify-between gap-1.5 w-full lg:w-auto">
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <span class="hidden sm:inline font-display font-bold text-amber-400 text-sm tracking-wide shrink-0">RoU-Cartas</span>
 
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.25);
-      border-radius: 6px;
-    }
-  </style>
-</head>
-<body class="flex flex-col min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden p-1 sm:p-2 select-none">
+        <!-- Game Selector -->
+        <select id="game-selector" onchange="if (window.RoU) RoU.switchGame(this.value)" class="bg-stone-900 text-amber-200 border border-amber-500/50 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer max-w-[155px] sm:max-w-none truncate">
+          <option value="escoba">🧹 Escoba de 15</option>
+          <option value="brisca">🃏 Brisca</option>
+          <option value="truco">⚔️ Truco Uruguayo</option>
+          <option value="conga">🎴 Conga</option>
+          <option value="tuteclasico">🏅 Tute Clásico</option>
+          <option value="tute">👑 Tute Cabrero</option>
+          <option value="mus">🎭 Mus</option>
+          <option value="desconfio">🤥 Desconfío</option>
+          <option value="culosucio">🍑 Culo Sucio</option>
+        </select>
 
-  <!-- TOP BAR: Game Selector, Player Mode, Scoreboard & Controls -->
-  <header class="w-full max-w-[1800px] mx-auto mb-1.5 sm:mb-2 bg-stone-950/95 border-2 border-amber-500/40 rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xl shrink-0">
-    <!-- Left: Brand, Game Dropdown & Player Count Toggle -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-display font-bold text-amber-400 text-sm tracking-wide">RoU-Cartas</span>
+        <!-- Dynamic Player Count Toggle (e.g., 2P / 3P / 4P) -->
+        <div id="player-mode-toggle" class="inline-flex bg-stone-900 border border-stone-700 rounded-lg p-0.5 shrink-0"></div>
 
-          <!-- Game Selector -->
-          <select id="game-selector" onchange="if (window.RoU) RoU.switchGame(this.value)" class="bg-stone-900 text-amber-200 border border-amber-500/50 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
-            <option value="escoba">🧹 Escoba de 15</option>
-            <option value="brisca">🃏 Brisca</option>
-            <option value="truco">⚔️ Truco Uruguayo</option>
-            <option value="conga">🎴 Conga</option>
-            <option value="tuteclasico">🏅 Tute Clásico</option>
-            <option value="tute">👑 Tute Cabrero</option>
-            <option value="mus">🎭 Mus</option>
-            <option value="desconfio">🤥 Desconfío</option>
-            <option value="culosucio">🍑 Culo Sucio</option>
-          </select>
-
-          <!-- Dynamic Player Count Toggle (e.g., 2P / 3P / 4P) -->
-          <div id="player-mode-toggle" class="inline-flex bg-stone-900 border border-stone-700 rounded-lg p-0.5"></div>
-        </div>
-
-        <div class="flex items-center gap-1.5 mt-1">
+        <!-- Mano & Round Meta (inline on desktop) -->
+        <div class="hidden xl:flex items-center gap-1.5 ml-1">
           <span id="header-mano-badge" class="text-[11px] font-semibold text-emerald-300 bg-emerald-950/90 border border-emerald-700/70 px-2 py-0.5 rounded-md">
             Mano: Vos
           </span>
           <span id="header-round-badge" class="text-[11px] text-stone-400 font-medium">Ronda #1</span>
         </div>
       </div>
+
+      <!-- Mobile Quick Actions: Fullscreen + Gear Menu Toggle -->
+      <div class="flex lg:hidden items-center gap-1 shrink-0">
+        <button id="btn-fullscreen-mobile" title="Pantalla completa" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-bold text-stone-200">
+          ⛶
+        </button>
+        <button id="btn-mobile-menu" title="Opciones" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 border border-amber-500/40 text-xs font-bold text-amber-300">
+          ⚙️
+        </button>
+      </div>
     </div>
 
-    <!-- Center: 2P / 2-Team Scoreboard -->
-    <div id="scoreboard-2p" class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-stone-900 border border-amber-500/35 rounded-xl px-3.5 py-1.5 shadow-inner">
-      <div class="flex items-center gap-2.5">
-        <div class="text-right">
-          <div id="score-p0-name" class="text-xs uppercase tracking-wider text-emerald-400 font-extrabold">VOS</div>
-          <div id="score-p0-sub" class="text-[11px] text-amber-200/90 font-semibold">0 pts</div>
+    <!-- Row 2 (Mobile) / Center (Desktop): Single-Line Horizontal Scoreboard -->
+    <div id="scoreboard-2p" class="flex flex-nowrap items-center justify-between sm:justify-center gap-2 sm:gap-5 bg-stone-900 border border-amber-500/35 rounded-xl px-2.5 py-1 sm:px-3.5 sm:py-1.5 shadow-inner w-full lg:w-auto">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div class="text-right min-w-0">
+          <div id="score-p0-name" class="text-[10px] sm:text-xs uppercase tracking-wider text-emerald-400 font-extrabold truncate">VOS</div>
+          <div id="score-p0-sub" class="text-[9px] sm:text-[11px] text-amber-200/90 font-semibold truncate">0 pts</div>
         </div>
-        <div class="bg-stone-950 border border-emerald-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
-          <span id="score-p0-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
-          <span id="score-p0-target" class="text-[11px] text-stone-400 font-bold">/15</span>
+        <div class="bg-stone-950 border border-emerald-500/40 rounded-lg px-2 py-0.5 flex items-baseline gap-0.5 shrink-0">
+          <span id="score-p0-num" class="text-lg sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p0-target" class="text-[10px] sm:text-[11px] text-stone-400 font-bold">/15</span>
         </div>
       </div>
 
-      <div class="h-9 w-px bg-stone-700"></div>
+      <div class="h-6 sm:h-9 w-px bg-stone-700 shrink-0"></div>
 
-      <div class="flex items-center gap-2.5">
-        <div class="bg-stone-950 border border-rose-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
-          <span id="score-p1-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
-          <span id="score-p1-target" class="text-[11px] text-stone-400 font-bold">/15</span>
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div class="bg-stone-950 border border-rose-500/40 rounded-lg px-2 py-0.5 flex items-baseline gap-0.5 shrink-0">
+          <span id="score-p1-num" class="text-lg sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p1-target" class="text-[10px] sm:text-[11px] text-stone-400 font-bold">/15</span>
         </div>
-        <div class="text-left">
-          <div id="score-p1-name" class="text-xs uppercase tracking-wider text-rose-400 font-extrabold">IA</div>
-          <div id="score-p1-sub" class="text-[11px] text-amber-200/90 font-semibold">0 pts</div>
+        <div class="text-left min-w-0">
+          <div id="score-p1-name" class="text-[10px] sm:text-xs uppercase tracking-wider text-rose-400 font-extrabold truncate">IA</div>
+          <div id="score-p1-sub" class="text-[9px] sm:text-[11px] text-amber-200/90 font-semibold truncate">0 pts</div>
         </div>
       </div>
 
@@ -268,42 +291,46 @@
     </div>
 
     <!-- Center (Multi-Player): 3P/4P Compact Scoreboard -->
-    <div id="scoreboard-multi" class="hidden flex-wrap items-center justify-center gap-2 sm:gap-3 bg-stone-900 border border-amber-500/35 rounded-xl px-3 py-1.5 shadow-inner"></div>
+    <div id="scoreboard-multi" class="hidden flex-wrap items-center justify-center gap-1.5 sm:gap-3 bg-stone-900 border border-amber-500/35 rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 shadow-inner w-full lg:w-auto"></div>
 
-    <!-- Right: Debug Toggle, Rules, Fullscreen, New Game -->
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <label class="flex items-center gap-1.5 cursor-pointer bg-stone-800 hover:bg-stone-700/80 border border-stone-600/80 px-2.5 py-1.5 rounded-xl text-xs font-medium transition">
+    <!-- Right (Desktop) / Collapsible Drawer (Mobile via ⚙️): Debug, Rules, Log, Fullscreen, New Game -->
+    <div id="header-controls" class="hidden lg:flex items-center justify-center gap-1.5 flex-wrap pt-1 lg:pt-0 border-t border-stone-800 lg:border-t-0">
+      <label class="flex items-center gap-1.5 cursor-pointer bg-stone-800 hover:bg-stone-700/80 border border-stone-600/80 px-2.5 py-1 rounded-xl text-xs font-medium transition">
         <input id="debug-toggle" type="checkbox" class="sr-only peer" />
         <div class="w-8 h-4 bg-stone-600 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
         <span class="text-stone-200">Debug</span>
       </label>
 
-      <button id="btn-rules" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+      <button id="btn-rules" class="px-2.5 py-1 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
         Reglas
       </button>
 
-      <button id="btn-fullscreen" title="Pantalla completa" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+      <button id="btn-toggle-log-panel" title="Mostrar u ocultar Registro" class="px-2.5 py-1 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+        📋 Log
+      </button>
+
+      <button id="btn-fullscreen" title="Pantalla completa" class="hidden lg:inline-flex items-center px-2.5 py-1 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
         ⛶ Full
       </button>
 
-      <button id="btn-new-game" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
+      <button id="btn-new-game" class="px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
         Nueva Partida
       </button>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE: Green Felt Table + Compact Log -->
+  <!-- MAIN WORKSPACE: Green Felt Table + Optional Log -->
   <main class="w-full max-w-[1800px] mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-2">
     <!-- GREEN FELT TABLE (Active Game renders here) -->
     <section id="game-stage" class="felt-table flex-1 min-h-0 rounded-2xl sm:rounded-3xl p-1.5 sm:p-4 flex flex-col justify-between overflow-y-auto lg:overflow-hidden"></section>
 
-    <!-- SIDEBAR: Action Log -->
-    <aside id="log-sidebar" class="w-full lg:w-60 xl:w-64 bg-stone-900/90 border border-stone-700/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[180px] lg:max-h-none lg:h-full shrink-0">
+    <!-- SIDEBAR: Action Log (Hidden by default; toggle with 📋 Log button) -->
+    <aside id="log-sidebar" class="hidden w-full lg:w-64 xl:w-72 bg-stone-900/95 border border-stone-700/80 rounded-2xl flex-col overflow-hidden shadow-xl max-h-[220px] lg:max-h-none lg:h-full shrink-0">
       <div class="px-3 py-2 bg-stone-950/80 border-b border-stone-800 flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Registro</span>
-        <button id="btn-toggle-log" class="lg:hidden text-xs text-amber-400 hover:underline">Mostrar</button>
+        <button id="btn-toggle-log" class="text-xs text-amber-400 hover:underline font-semibold">Ocultar</button>
       </div>
-      <div id="action-log" class="hidden lg:block flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
+      <div id="action-log" class="flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
     </aside>
   </main>
 
