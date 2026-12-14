@@ -50,10 +50,10 @@
 
     /* Spanish Card Styling — Fluid Responsive Scaling for Phones & Wide Screens */
     .playing-card {
-      width: clamp(68px, 19vw, 112px);
+      width: clamp(54px, 14.5vw, 94px);
       aspect-ratio: 68 / 104;
       height: auto;
-      border-radius: 8px;
+      border-radius: 7px;
       background-color: #ffffff;
       box-shadow:
         0 5px 12px rgba(0, 0, 0, 0.5),
@@ -67,17 +67,33 @@
     }
 
     .playing-card.small-card {
-      width: clamp(54px, 14.5vw, 86px);
-      aspect-ratio: 68 / 104;
-      height: auto;
-      border-radius: 7px;
-    }
-
-    .playing-card.mini-card {
-      width: clamp(38px, 10vw, 58px);
+      width: clamp(42px, 11.5vw, 72px);
       aspect-ratio: 68 / 104;
       height: auto;
       border-radius: 6px;
+    }
+
+    .playing-card.mini-card {
+      width: clamp(32px, 8.5vw, 50px);
+      aspect-ratio: 68 / 104;
+      height: auto;
+      border-radius: 5px;
+    }
+
+    /* Keep multi-card hands tighter & closer together on phones */
+    @media (max-width: 640px) {
+      #game-stage div:has(> .playing-card:nth-child(5)) {
+        column-gap: 0 !important;
+        row-gap: 4px !important;
+      }
+
+      #game-stage div:has(> .playing-card:nth-child(5)) > .playing-card:not(:first-child) {
+        margin-left: -10px;
+      }
+
+      #game-stage div:has(> .playing-card.small-card:nth-child(5)) > .playing-card.small-card:not(:first-child) {
+        margin-left: -8px;
+      }
     }
 
     /* Larger Touch Targets for Phones & Tablets (even if Desktop Site mode is enabled) */
@@ -324,7 +340,7 @@
       </button>
 
       <button id="btn-new-game" class="px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
-        Nueva Partida
+        Inicio
       </button>
     </div>
   </header>
