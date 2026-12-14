@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RoU-Cartas — Juegos de Baraja Española</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e472d' stroke='%23facc15' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34'%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -215,6 +216,15 @@
       background: rgba(0, 0, 0, 0.2);
       border-radius: 6px;
     }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden p-1.5 sm:p-2.5 select-none">
+
   <!-- TOP BAR: Compact 2-row layout on phones, full bar on desktop -->
   <header class="w-full max-w-[1800px] mx-auto mb-1 sm:mb-2 bg-stone-950/95 border border-amber-500/40 sm:border-2 rounded-xl sm:rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 sm:gap-2 shadow-2xl shrink-0">
     <!-- Row 1: Brand (desktop), Game Dropdown, Player Toggle & Mobile Menu Buttons -->
