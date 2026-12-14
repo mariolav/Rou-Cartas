@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoU-Cartas — Truco Uruguayo &amp; Conga</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --felt-light: #15603e;
+      --felt-mid: #0e472d;
+      --felt-dark: #072c1b;
+      --wood-dark: #3b2214;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #161210;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Casino Green Felt Table with Wood Rail */
+    .felt-table {
+      background:
+        radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+      box-shadow:
+        inset 0 0 80px rgba(0, 0, 0, 0.55),
+        0 18px 40px rgba(0, 0, 0, 0.65);
+      border: 10px solid var(--wood-dark);
+      outline: 2px solid #78482a;
+      position: relative;
+    }
+
+    /* Spanish Card Styling — Classic Baraja Española (Wikimedia 12x5 Sprite) */
+    .playing-card {
+      width: 68px;
+      height: 104px;
+      border-radius: 7px;
+      background-color: #ffffff;
+      box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.5),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+      position: relative;
+      user-select: none;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .playing-card {
+        width: 80px;
+        height: 123px;
+      }
+    }
+
+    .playing-card.small-card {
+      width: 54px;
+      height: 83px;
+      border-radius: 6px;
+    }
+
+    @media (min-width: 768px) {
+      .playing-card.small-card {
+        width: 64px;
+        height: 98px;
+      }
+    }
+
+    /* Sprite layer slicing Baraja_española_completa.png (2496x1595 = 12 cols x 5 rows) */
+    .card-sprite-face {
+      width: 100%;
+      height: 100%;
+      background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/e0/Baraja_espa%C3%B1ola_completa.png');
+      background-size: 1200% 500%;
+      background-repeat: no-repeat;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    .playing-card.playable {
+      cursor: pointer;
+    }
+
+    .playing-card.playable:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2px #facc15;
+      z-index: 20;
+    }
+
+    .playing-card.pieza-glow {
+      box-shadow:
+        0 6px 20px rgba(234, 179, 8, 0.55),
+        inset 0 0 0 2px #d9a425,
+        0 0 0 1.5px rgba(250, 204, 21, 0.7);
+    }
+
+    .playing-card.conga-selected {
+      transform: translateY(-12px) scale(1.05);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.65), 0 0 0 2.5px #facc15;
+      z-index: 25;
+    }
+
+    .card-enter {
+      animation: cardDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardDrop {
+      from {
+        opacity: 0;
+        transform: translateY(-16px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 0 7px 7px 7px;
+      border-style: solid;
+      border-color: transparent transparent #fef08a transparent;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(-4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Action Buttons */
+    .btn-game {
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-game:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Custom Scrollbar for Log */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden p-2 sm:p-2.5 select-none">
+
+  <!-- TOP BAR: Always-Visible Prominent Scoreboard (Tanteador) + Controls -->
+  <header class="w-full max-w-7xl mx-auto mb-2 bg-stone-950/95 border-2 border-amber-500/40 rounded-2xl px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2.5 shadow-2xl shrink-0">
+    <!-- Left: Game Switcher & Hand Info -->
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="font-display font-bold text-amber-400 text-sm tracking-wide mr-1">RoU-Cartas</span>
+          <div class="inline-flex bg-stone-900 border border-stone-700 rounded-xl p-0.5">
+            <button id="tab-truco" onclick="switchGame('truco')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-500 text-stone-950 shadow">
+              Truco
+            </button>
+            <button id="tab-conga" onclick="switchGame('conga')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-300 hover:text-white">
+              Conga
+            </button>
+          </div>
+          <span class="text-[10px] font-sans font-bold bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full">2P</span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-1">
+          <span id="mano-badge" class="text-[11px] font-semibold text-emerald-300 bg-emerald-950/90 border border-emerald-700/70 px-2 py-0.5 rounded-md">
+            Mano: Vos
+          </span>
+          <span id="hand-counter" class="text-[11px] text-stone-400 font-medium">Mano #1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Prominent High-Contrast Tanteador (Scoreboard) -->
+    <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-stone-900 border border-amber-500/35 rounded-xl px-3.5 py-1.5 shadow-inner">
+      <!-- Player 0 (VOS) -->
+      <div class="flex items-center gap-2.5">
+        <div class="text-right">
+          <div class="text-xs uppercase tracking-wider text-emerald-400 font-extrabold">VOS (Tú)</div>
+          <div id="score-p0-phase" class="text-[11px] text-amber-200/90 font-semibold">0 Malas</div>
+        </div>
+        <div class="bg-stone-950 border border-emerald-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
+          <span id="score-p0-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p0-target" class="text-[11px] text-stone-400 font-bold">/30</span>
+        </div>
+      </div>
+
+      <div class="h-9 w-px bg-stone-700"></div>
+
+      <!-- Player 1 (IA) -->
+      <div class="flex items-center gap-2.5">
+        <div class="bg-stone-950 border border-rose-500/40 rounded-lg px-2.5 py-0.5 flex items-baseline gap-1">
+          <span id="score-p1-num" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums leading-none">0</span>
+          <span id="score-p1-target" class="text-[11px] text-stone-400 font-bold">/30</span>
+        </div>
+        <div class="text-left">
+          <div class="text-xs uppercase tracking-wider text-rose-400 font-extrabold">IA (Rival)</div>
+          <div id="score-p1-phase" class="text-[11px] text-amber-200/90 font-semibold">0 Malas</div>
+        </div>
+      </div>
+
+      <!-- Active Hand Stakes / Info -->
+      <div class="hidden xl:flex flex-col gap-0.5 pl-3 border-l border-stone-700 text-[11px]">
+        <div id="truco-stake-pill" class="text-amber-300 font-semibold">Truco: <strong>1 pt</strong></div>
+        <div id="envido-stake-pill" class="text-sky-300 font-medium">Envido: Pendiente</div>
+      </div>
+    </div>
+
+    <!-- Right: Debug Toggle, Rules, New Game -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Debug Mode Toggle -->
+      <label class="flex items-center gap-1.5 cursor-pointer bg-stone-800 hover:bg-stone-700/80 border border-stone-600/80 px-2.5 py-1.5 rounded-xl text-xs font-medium transition">
+        <input id="debug-toggle" type="checkbox" class="sr-only peer" />
+        <div class="w-8 h-4 bg-stone-600 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+        <span class="text-stone-200">Debug</span>
+      </label>
+
+      <button id="btn-rules" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600/80 text-xs font-medium text-stone-200 transition">
+        Reglas
+      </button>
+
+      <button id="btn-new-game" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-stone-950 transition shadow">
+        Nueva Partida
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: Felt Table + Compact Collapsible Log -->
+  <main class="w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5">
+
+    <!-- GREEN FELT TABLE -->
+    <section class="felt-table flex-1 min-h-0 rounded-3xl p-2.5 sm:p-4 flex flex-col justify-between overflow-y-auto lg:overflow-hidden">
+
+      <!-- ==================== TRUCO VIEW ==================== -->
+      <div id="truco-view" class="flex-1 min-h-0 flex flex-col justify-between">
+      <!-- TOP ZONE: AI Opponent -->
+      <div class="flex flex-col items-center relative z-10">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
+            Oponente IA
+          </span>
+          <span id="ai-debug-stats" class="hidden text-[11px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-md"></span>
+          <div id="ai-speech" class="hidden speech-bubble bg-yellow-200 text-stone-950 font-bold text-xs px-3 py-0.5 rounded-full shadow-lg border border-yellow-400"></div>
+        </div>
+
+        <!-- AI Cards -->
+        <div id="ai-hand" class="flex items-center justify-center gap-2 sm:gap-2.5 min-h-[86px] md:min-h-[102px]"></div>
+      </div>
+
+      <!-- MIDDLE ZONE: Muestra + 3 Tricks + Status Banner -->
+      <div class="flex flex-col md:flex-row items-center justify-between gap-3 my-1 relative z-10">
+
+        <!-- Left: Deck & Muestra -->
+        <div class="flex md:flex-col items-center gap-2 bg-black/30 border border-white/15 rounded-2xl p-2 sm:p-2.5 min-w-[132px]">
+          <div class="flex items-center gap-2">
+            <!-- Mini Deck visual -->
+            <div class="relative hidden sm:block">
+              <div class="playing-card small-card opacity-90" id="deck-visual"></div>
+            </div>
+            <!-- Muestra Card -->
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] uppercase tracking-widest text-amber-300 font-bold mb-0.5">Muestra</span>
+              <div id="muestra-slot"></div>
+            </div>
+          </div>
+          <div class="text-center md:w-full">
+            <div id="muestra-suit-label" class="text-xs font-bold text-white"></div>
+            <div id="piezas-list" class="text-[10px] text-amber-200/95 leading-snug"></div>
+            <div id="rey-replacement-badge" class="hidden mt-0.5 text-[10px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 rounded px-1.5 py-0.5">
+              Rey reemplaza pieza
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: 3 Trick Columns (Bazas) -->
+        <div class="flex-1 flex flex-col items-center w-full">
+          <!-- Status / Announcement Banner + Next Hand -->
+          <div id="table-banner" class="mb-2 flex flex-wrap items-center justify-center gap-2">
+            <div id="status-pill" class="bg-black/50 border border-white/20 text-emerald-100 text-xs sm:text-sm font-medium px-3.5 py-1 rounded-full text-center shadow">
+              Tu turno — juega una carta o canta.
+            </div>
+            <button id="btn-next-hand" class="hidden btn-game bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold px-4 py-1 rounded-full text-xs">
+              Siguiente Mano →
+            </button>
+          </div>
+
+          <!-- 3 Bazas Grid -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md">
+            <!-- Baza 0 -->
+            <div class="bg-black/20 border border-white/10 rounded-2xl p-1.5 flex flex-col items-center min-h-[132px] md:min-h-[152px]">
+              <div class="flex items-center justify-between w-full mb-1 px-1">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-200/80 font-semibold">1ª Baza</span>
+                <span id="trick-badge-0" class="text-[10px] font-bold px-1.5 py-0.5 rounded hidden"></span>
+              </div>
+              <div id="trick-0-ai" class="-mb-4 z-0 min-h-[50px] flex items-center justify-center"></div>
+              <div id="trick-0-human" class="mt-auto z-10 min-h-[50px] flex items-center justify-center"></div>
+            </div>
+
+            <!-- Baza 1 -->
+            <div class="bg-black/20 border border-white/10 rounded-2xl p-1.5 flex flex-col items-center min-h-[132px] md:min-h-[152px]">
+              <div class="flex items-center justify-between w-full mb-1 px-1">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-200/80 font-semibold">2ª Baza</span>
+                <span id="trick-badge-1" class="text-[10px] font-bold px-1.5 py-0.5 rounded hidden"></span>
+              </div>
+              <div id="trick-1-ai" class="-mb-4 z-0 min-h-[50px] flex items-center justify-center"></div>
+              <div id="trick-1-human" class="mt-auto z-10 min-h-[50px] flex items-center justify-center"></div>
+            </div>
+
+            <!-- Baza 2 -->
+            <div class="bg-black/20 border border-white/10 rounded-2xl p-1.5 flex flex-col items-center min-h-[132px] md:min-h-[152px]">
+              <div class="flex items-center justify-between w-full mb-1 px-1">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-200/80 font-semibold">3ª Baza</span>
+                <span id="trick-badge-2" class="text-[10px] font-bold px-1.5 py-0.5 rounded hidden"></span>
+              </div>
+              <div id="trick-2-ai" class="-mb-4 z-0 min-h-[50px] flex items-center justify-center"></div>
+              <div id="trick-2-human" class="mt-auto z-10 min-h-[50px] flex items-center justify-center"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ZONE: Human Player Hand & Action Bar -->
+      <div class="flex flex-col items-center relative z-10">
+        <!-- Human Debug Stats -->
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
+            Tu Mano
+          </span>
+          <span id="human-debug-stats" class="hidden text-[11px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-md"></span>
+          <button id="btn-debug-deal" class="hidden btn-game bg-amber-500 hover:bg-amber-400 text-stone-950 text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+            ↻ Nueva Mano
+          </button>
+        </div>
+
+        <!-- Human Cards -->
+        <div id="human-hand" class="flex items-center justify-center gap-2 sm:gap-3 min-h-[108px] md:min-h-[128px] mb-2"></div>
+
+        <!-- Action Bar -->
+        <div id="action-bar" class="w-full max-w-2xl bg-black/40 border border-white/15 rounded-2xl p-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <!-- Buttons are dynamically rendered/enabled based on state -->
+        </div>
+      </div>
+      </div> <!-- /#truco-view -->
+
+      <!-- ==================== CONGA VIEW ==================== -->
+      <div id="conga-view" class="hidden flex-1 min-h-0 flex flex-col justify-between">
+        <!-- TOP ZONE: AI Opponent Hand -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
+              Oponente IA
+            </span>
+            <span id="conga-ai-debug" class="hidden text-[11px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-md"></span>
+            <div id="conga-ai-speech" class="hidden speech-bubble bg-yellow-200 text-stone-950 font-bold text-xs px-3 py-0.5 rounded-full shadow-lg border border-yellow-400"></div>
+          </div>
+          <div id="conga-ai-hand" class="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap min-h-[86px] md:min-h-[102px]"></div>
+        </div>
+
+        <!-- MIDDLE ZONE: Mazo + Pozo + Status / Round Summary -->
+        <div class="flex flex-col items-center justify-center gap-2.5 my-1 relative z-10">
+          <!-- Status Banner -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <div id="conga-status-pill" class="bg-black/50 border border-white/20 text-emerald-100 text-xs sm:text-sm font-medium px-3.5 py-1 rounded-full text-center shadow">
+              Tu turno — roba del Mazo o del Pozo.
+            </div>
+            <button id="btn-conga-next-round" onclick="dealCongaRound(true)" class="hidden btn-game bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold px-4 py-1 rounded-full text-xs">
+              Siguiente Ronda →
+            </button>
+          </div>
+
+          <!-- Mazo & Pozo Piles -->
+          <div id="conga-piles-area" class="flex items-center justify-center gap-6 sm:gap-10 bg-black/25 border border-white/15 rounded-2xl px-6 py-3">
+            <!-- Mazo (Draw Pile) -->
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px] uppercase tracking-widest text-emerald-200/90 font-bold">Mazo (<span id="conga-deck-count">35</span>)</span>
+              <div id="conga-mazo-slot" onclick="congaDrawFromDeck(0)"></div>
+            </div>
+
+            <!-- Pozo (Discard Pile) -->
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Pozo (<span id="conga-pozo-count">1</span>)</span>
+              <div id="conga-pozo-slot" onclick="congaDrawFromPozo(0)"></div>
+            </div>
+          </div>
+
+          <!-- Round Showdown Box (shown when someone cuts) -->
+          <div id="conga-showdown" class="hidden w-full max-w-2xl bg-stone-950/85 border border-amber-500/40 rounded-2xl p-3 text-xs text-stone-200 space-y-2 shadow-xl"></div>
+        </div>
+
+        <!-- BOTTOM ZONE: Human Hand + Sort & Action Bar -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/90 bg-black/35 px-2.5 py-0.5 rounded-full border border-white/10">
+              Tu Mano
+            </span>
+            <span id="conga-human-deadwood" class="text-[11px] font-bold bg-emerald-950/90 text-emerald-200 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+              Sueltas: 0 pts
+            </span>
+            <button id="btn-conga-debug-deal" onclick="dealCongaRound(false)" class="hidden btn-game bg-amber-500 hover:bg-amber-400 text-stone-950 text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+              ↻ Nueva Ronda
+            </button>
+          </div>
+
+          <!-- Human 7 (or 8) Cards -->
+          <div id="conga-human-hand" class="flex items-center justify-center gap-1 sm:gap-2 flex-wrap min-h-[108px] md:min-h-[128px] mb-2"></div>
+
+          <!-- Conga Action Bar -->
+          <div id="conga-action-bar" class="w-full max-w-2xl bg-black/40 border border-white/15 rounded-2xl p-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></div>
+        </div>
+      </div> <!-- /#conga-view -->
+    </section>
+
+    <!-- SIDEBAR: Compact Collapsible Action Log -->
+    <aside class="w-full lg:w-64 bg-stone-900/90 border border-stone-700/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[220px] lg:max-h-none lg:h-full shrink-0">
+      <div class="px-3 py-2 bg-stone-950/80 border-b border-stone-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Registro</span>
+        <button id="btn-toggle-log" class="lg:hidden text-xs text-amber-400 hover:underline">Ocultar</button>
+      </div>
+      <div id="action-log" class="flex-1 p-2.5 overflow-y-auto custom-scroll space-y-1.5 text-xs text-stone-300"></div>
+    </aside>
+  </main>
+
+  <!-- RULES MODAL -->
+  <div id="rules-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-stone-950 border-b border-stone-800 flex items-center justify-between">
+        <h2 id="rules-modal-title" class="font-display text-lg font-bold text-amber-400">Reglas — Truco Uruguayo</h2>
+        <button id="btn-close-rules" class="text-stone-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="rules-truco-content" class="p-5 overflow-y-auto custom-scroll space-y-4 text-sm text-stone-300 leading-relaxed">
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">1. Muestra y Piezas</h3>
+          <p>Se reparten 3 cartas a cada jugador y se da vuelta 1 carta como <strong>Muestra</strong>. Las 5 <strong>Piezas</strong> del palo de la Muestra son (de mayor a menor): <strong>2, 4, 5, 11 (Caballo) y 10 (Sota)</strong>. Si la Muestra es una de esas 5 cartas, el <strong>12 (Rey)</strong> de ese palo ocupa su lugar y hereda exactamente su jerarquía y valor de Envido/Flor.</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">2. Jerarquía del Truco (Mayor a Menor)</h3>
+          <p class="text-xs text-stone-300">
+            1) 2 de Muestra • 2) 4 de Muestra • 3) 5 de Muestra • 4) 11 de Muestra • 5) 10 de Muestra • 6) 1 de Espadas • 7) 1 de Bastos • 8) 7 de Espadas • 9) 7 de Oros • 10) Todos los 3 • 11) Otros 2 • 12) 1 de Oros/Copas • 13) Otros 12 • 14) Otros 11 • 15) Otros 10 • 16) 7 de Copas/Bastos • 17) Todos los 6 • 18) Otros 5 • 19) Otros 4.
+          </p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">3. Flor (Prioridad máxima en 1ª Baza)</h3>
+          <p>Tienes Flor si tienes: <strong>2 o 3 Piezas</strong>, o <strong>1 Pieza + 2 cartas del mismo palo</strong>, o <strong>3 cartas del mismo palo</strong>. Anula cualquier Envido. Vale 3 puntos si solo un jugador la tiene. Si ambos tienen Flor, se puede disputar por 3 pts (<em>Flor</em>), 6 pts (<em>Con Flor Envido</em>) o <em>La Falta</em>. Puntaje: 20 + suma de las 3 cartas (Piezas: 2=10, 4=9, 5=8, 11=7, 10=7; comunes: 1–7, figuras=0). Empate gana el Mano.</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">4. Envido (1ª Baza, sin Flor)</h3>
+          <p>Con 1 Pieza: valor de Pieza (2=30, 4=29, 5=28, 11=27, 10=27) + mayor carta común (1–7, figuras=0). Sin Pieza y 2 del mismo palo: 20 + suma de ambas. Tres palos distintos: mayor carta (1–7). Empate gana el Mano. Apuestas: Envido (2), Envido-Envido (4), Falta Envido (lo que le falta al puntero para llegar a 30).</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">5. Truco y Pardas</h3>
+          <p>Mano base = 1 pt. Truco (2) → Retruco (3) → Vale 4 (4). Quien tiene <em>el quiero</em> puede subir la apuesta. Si empatan (Parda) en 1ª baza, gana quien gane la 2ª. Si empatan en 2ª tras ganar 1ª, gana el ganador de la 1ª. Si empatan en 3ª, gana el ganador de la 1ª. Triple parda gana el Mano. Se juega a <strong>30 puntos</strong> (15 Malas + 15 Buenas).</p>
+        </div>
+      </div>
+      <div id="rules-conga-content" class="hidden p-5 overflow-y-auto custom-scroll space-y-4 text-sm text-stone-300 leading-relaxed">
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">1. Baraja y Objetivo</h3>
+          <p>Se juega con la baraja española completa de <strong>50 cartas</strong> (del 1 al 12 en los 4 palos + <strong>2 Comodines</strong>). Cada jugador recibe <strong>7 cartas</strong>. El objetivo es ligar tus cartas y sumar la menor cantidad de puntos posible: quien supere los <strong>100 puntos</strong> pierde la partida.</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">2. Combinaciones (Juegos / Ligues)</h3>
+          <p><strong>Trío / Pierna:</strong> 3 o 4 cartas del mismo número (palos distintos).<br/>
+          <strong>Escalera:</strong> 3 o más cartas consecutivas del mismo palo (ej. 5-6-7 o 10-11-12).<br/>
+          <strong>Comodín:</strong> Puede reemplazar cualquier carta dentro de un juego (máx. 1 comodín por juego). Si queda sin ligar al cerrar, suma <strong>25 puntos</strong>.</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">3. Turno de Juego</h3>
+          <p>En tu turno debes <strong>robar 1 carta</strong> (del Mazo boca abajo o la carta superior del Pozo boca arriba) y luego <strong>descartar 1 carta</strong> al Pozo para volver a quedar con 7 cartas.</p>
+        </div>
+        <div>
+          <h3 class="text-amber-300 font-bold mb-1">4. Cortar, -10 y Conga Real</h3>
+          <p>Al descartar, puedes <strong>Cortar</strong> si tus 7 cartas restantes tienen <strong>5 puntos o menos</strong> sin ligar (cada carta vale su número; Comodín = 25).<br/>
+          • <strong>Cerrar con -10:</strong> Si ligas las 7 cartas (0 puntos sueltos), se te <strong>restan 10 puntos</strong> y el rival no puede acomodar cartas.<br/>
+          • <strong>Conga Real:</strong> Escalera de 7 cartas del mismo palo sin comodín — <strong>gana la partida al instante</strong>.<br/>
+          • <strong>Acomodar:</strong> Si cortas con 1 a 5 puntos, el rival puede acomodar sus cartas sueltas en tus juegos antes de contar sus puntos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATCH OVER MODAL -->
+  <div id="match-over-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-amber-500/70 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div id="match-winner-icon" class="text-5xl mb-2">🏆</div>
+      <h2 id="match-winner-title" class="font-display text-2xl font-bold text-amber-400 mb-1">¡Ganaste la Partida!</h2>
+      <p id="match-winner-sub" class="text-sm text-stone-300 mb-5">Marcador final: 30 - 18</p>
+      <button id="btn-play-again" class="btn-game w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm">
+        Jugar Otra Partida
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS & TRUCO URUGUAYO RULES ENGINE (Ludoteka Official Rules)
+     *************************************************************************/
+    const TARGET_SCORE = 30;
+    const SUITS = ['oros', 'copas', 'espadas', 'bastos'];
+    const SUIT_LABELS = {
+      oros: 'Oros',
+      copas: 'Copas',
+      espadas: 'Espadas',
+      bastos: 'Bastos'
+    };
+    const VALUES = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+
+    // Base Piezas hierarchy (when none of them is the Muestra)
+    const BASE_PIEZAS = [
+      { value: 2,  trucoRank: 1, envidoVal: 30, florVal: 10 },
+      { value: 4,  trucoRank: 2, envidoVal: 29, florVal: 9 },
+      { value: 5,  trucoRank: 3, envidoVal: 28, florVal: 8 },
+      { value: 11, trucoRank: 4, envidoVal: 27, florVal: 7 },
+      { value: 10, trucoRank: 5, envidoVal: 27, florVal: 7 }
+    ];
+
+    function cardLabel(card) {
+      if (card.suit === 'comodin') return `Comodín #${card.value || 1}`;
+      const names = { 1: 'As', 10: 'Sota (10)', 11: 'Caballo (11)', 12: 'Rey (12)' };
+      const vName = names[card.value] || String(card.value);
+      return `${vName} de ${SUIT_LABELS[card.suit] || card.suit}`;
+    }
+
+    function createShuffledDeck() {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (const value of VALUES) {
+          deck.push({ suit, value });
+        }
+      }
+      // Fisher-Yates shuffle
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    /**
+     * Build active Piezas map for the hand's Muestra.
+     * If Muestra is one of the 5 Piezas (2, 4, 5, 11, 10),
+     * the Rey (12) of the Muestra's suit replaces it and inherits its exact rank & values.
+     */
+    function buildPiezasMap(muestra) {
+      const map = new Map();
+      let reyReplacedValue = null;
+
+      for (const p of BASE_PIEZAS) {
+        if (muestra.value === p.value) {
+          reyReplacedValue = p.value;
+          map.set(12, { trucoRank: p.trucoRank, envidoVal: p.envidoVal, florVal: p.florVal });
+        } else {
+          map.set(p.value, { trucoRank: p.trucoRank, envidoVal: p.envidoVal, florVal: p.florVal });
+        }
+      }
+      return { map, reyReplacedValue };
+    }
+
+    function getPiezaInfo(card, muestra, piezasMap) {
+      if (!card || !muestra || !piezasMap) return null;
+      if (card.suit === muestra.suit && piezasMap.has(card.value)) {
+        return piezasMap.get(card.value);
+      }
+      return null;
+    }
+
+    /**
+     * Official Truco Uruguayo card hierarchy (lower number = stronger card, 1..19)
+     */
+    function getTrucoRank(card, muestra, piezasMap) {
+      const pieza = getPiezaInfo(card, muestra, piezasMap);
+      if (pieza) return pieza.trucoRank; // 1..5
+
+      const { suit, value } = card;
+      if (value === 1 && suit === 'espadas') return 6;
+      if (value === 1 && suit === 'bastos')  return 7;
+      if (value === 7 && suit === 'espadas') return 8;
+      if (value === 7 && suit === 'oros')    return 9;
+      if (value === 3)  return 10;
+      if (value === 2)  return 11;
+      if (value === 1)  return 12; // 1 de oros / copas
+      if (value === 12) return 13;
+      if (value === 11) return 14;
+      if (value === 10) return 15;
+      if (value === 7)  return 16; // 7 de copas / bastos
+      if (value === 6)  return 17;
+      if (value === 5)  return 18;
+      return 19; // remaining 4s
+    }
+
+    function getEnvidoFaceValue(card) {
+      return card.value >= 10 ? 0 : card.value;
+    }
+
+    /**
+     * Evaluate Flor (Truco Uruguayo):
+     * - 2 or 3 Piezas
+     * - 1 Pieza + 2 cards of the same suit
+     * - 3 cards of the same suit
+     * Points: 20 + sum of all 3 cards (Piezas add florVal 10/9/8/7/7; others add 1..7, figures 0)
+     */
+    function evaluateFlor(cards, muestra, piezasMap) {
+      if (!cards || cards.length !== 3) return { hasFlor: false, points: 0 };
+
+      const piezas = [];
+      const nonPiezas = [];
+      for (const c of cards) {
+        const pInfo = getPiezaInfo(c, muestra, piezasMap);
+        if (pInfo) piezas.push({ card: c, info: pInfo });
+        else nonPiezas.push(c);
+      }
+
+      const hasFlor =
+        piezas.length >= 2 ||
+        (piezas.length === 1 && nonPiezas[0].suit === nonPiezas[1].suit) ||
+        (piezas.length === 0 && cards[0].suit === cards[1].suit && cards[1].suit === cards[2].suit);
+
+      if (!hasFlor) return { hasFlor: false, points: 0 };
+
+      let points = 20;
+      for (const p of piezas) points += p.info.florVal;
+      for (const c of nonPiezas) points += getEnvidoFaceValue(c);
+
+      return { hasFlor: true, points };
+    }
+
+    /**
+     * Evaluate Envido (Truco Uruguayo):
+     * - With 1 Pieza: pieza.envidoVal (30/29/28/27/27) + max envido value of the other 2 cards
+     * - Without Pieza & 2 same suit: 20 + sum of both cards' envido values
+     * - 3 different suits: max envido value of the 3 cards
+     */
+    function evaluateEnvido(cards, muestra, piezasMap) {
+      if (!cards || cards.length !== 3) return 0;
+
+      const piezas = [];
+      const nonPiezas = [];
+      for (const c of cards) {
+        const pInfo = getPiezaInfo(c, muestra, piezasMap);
+        if (pInfo) piezas.push({ card: c, info: pInfo });
+        else nonPiezas.push(c);
+      }
+
+      if (piezas.length >= 1) {
+        // Pick highest pieza if multiple (note: 2+ piezas is Flor, but still return a clean value for Debug)
+        piezas.sort((a, b) => b.info.envidoVal - a.info.envidoVal);
+        const topPieza = piezas[0];
+        const others = [
+          ...piezas.slice(1).map(p => getEnvidoFaceValue(p.card)),
+          ...nonPiezas.map(c => getEnvidoFaceValue(c))
+        ];
+        return topPieza.info.envidoVal + (others.length ? Math.max(...others) : 0);
+      }
+
+      // No piezas: check for pairs of same suit
+      let best = Math.max(...cards.map(getEnvidoFaceValue));
+      for (let i = 0; i < 3; i++) {
+        for (let j = i + 1; j < 3; j++) {
+          if (cards[i].suit === cards[j].suit) {
+            const pairScore = 20 + getEnvidoFaceValue(cards[i]) + getEnvidoFaceValue(cards[j]);
+            if (pairScore > best) best = pairScore;
+          }
+        }
+      }
+      return best;
+    }
+
+    /*************************************************************************
+     * 2. WIKIMEDIA BARAJA ESPAÑOLA SPRITE RENDERER (Reusable for Truco & Conga)
+     *    Sheet: Baraja_española_completa.png (2496x1595 = 12 cols x 5 rows)
+     *    Rows: 0=oros, 1=copas, 2=espadas, 3=bastos, 4=comodines (cols 0,1)
+     *    Cols: 0..11 = values 1..12 (includes 8 & 9 for Conga!)
+     *************************************************************************/
+    const SPRITE_URL = 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Baraja_espa%C3%B1ola_completa.png';
+    const SPRITE_ROW_MAP = {
+      oros: 0,
+      copas: 1,
+      espadas: 2,
+      bastos: 3,
+      comodin: 4
+    };
+
+    let spriteLoaded = true;
+    const spritePreloader = new Image();
+    spritePreloader.onerror = () => {
+      spriteLoaded = false;
+      if (activeGame === 'truco') renderAll();
+      else renderCongaAll();
+    };
+    spritePreloader.src = SPRITE_URL;
+
+    /**
+     * Compute exact CSS background-position percentages for any Spanish card
+     * (values 1..12 across all 4 suits, plus comodin cols 0..1 for Conga).
+     */
+    function getCardSpritePosition(card) {
+      const row = SPRITE_ROW_MAP[card.suit] ?? 0;
+      const col = card.suit === 'comodin'
+        ? Math.max(0, Math.min(1, (card.value || 1) - 1))
+        : Math.max(0, Math.min(11, card.value - 1));
+      const posX = (col / 11) * 100;
+      const posY = (row / 4) * 100;
+      return `${posX.toFixed(4)}% ${posY.toFixed(4)}%`;
+    }
+
+    function renderCardBackHTML(small = false) {
+      return `
+        <div class="playing-card ${small ? 'small-card' : ''} p-0.5 bg-white">
+          <svg viewBox="0 0 104 160" class="w-full h-full block rounded-[5px]">
+            <rect x="3" y="3" width="98" height="154" rx="5" fill="#1e3a8a" stroke="#172554" stroke-width="2"/>
+            <rect x="8" y="8" width="88" height="144" rx="3" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <pattern id="back-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+              <path d="M6 0 L12 6 L6 12 L0 6 Z" fill="none" stroke="rgba(191,219,254,0.28)" stroke-width="1"/>
+            </pattern>
+            <rect x="11" y="11" width="82" height="138" rx="2" fill="url(#back-grid)"/>
+            <circle cx="52" cy="80" r="22" fill="#172554" stroke="#facc15" stroke-width="1.8"/>
+            <circle cx="52" cy="80" r="16" fill="none" stroke="#93c5fd" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="52" y="84" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="13" fill="#facc15">UY</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    /**
+     * Custom classic Spanish-deck Comodín (Joker) SVG artwork.
+     * Needed because the Wikimedia 48-card sprite sheet only has the card back on row 5.
+     */
+    function renderComodinSVG(variant = 1) {
+      const primary = variant === 1 ? '#dc2626' : '#1d4ed8';
+      const secondary = variant === 1 ? '#1d4ed8' : '#15803d';
+      const accent = '#eab308';
+      return `
+        <svg viewBox="0 0 104 160" class="w-full h-full block bg-white" role="img" aria-label="Comodín">
+          <!-- Classic Spanish thin black inner border -->
+          <rect x="6" y="6" width="92" height="148" rx="4" fill="#ffffff" stroke="#1f2937" stroke-width="1.3"/>
+          <!-- Corner indices -->
+          <text x="11" y="21" font-family="Georgia, serif" font-weight="700" font-size="12" fill="${primary}">★</text>
+          <text x="12" y="32" font-family="Cinzel, serif" font-weight="700" font-size="9" fill="#111827">C</text>
+          <g transform="rotate(180 52 80)">
+            <text x="11" y="21" font-family="Georgia, serif" font-weight="700" font-size="12" fill="${primary}">★</text>
+            <text x="12" y="32" font-family="Cinzel, serif" font-weight="700" font-size="9" fill="#111827">C</text>
+          </g>
+
+          <!-- Decorative halo -->
+          <circle cx="52" cy="74" r="30" fill="#fefce8" stroke="${accent}" stroke-width="1.4" stroke-dasharray="3 2"/>
+
+          <!-- Jester Hat (3 bells) -->
+          <path d="M52 44 C42 36, 26 42, 26 56 C33 52, 40 53, 44 60 Z" fill="${primary}" stroke="#111827" stroke-width="1.2"/>
+          <path d="M52 44 C62 36, 78 42, 78 56 C71 52, 64 53, 60 60 Z" fill="${secondary}" stroke="#111827" stroke-width="1.2"/>
+          <path d="M44 58 C47 36, 57 36, 60 58 Z" fill="${accent}" stroke="#111827" stroke-width="1.2"/>
+          <circle cx="25" cy="56" r="3.4" fill="${accent}" stroke="#111827" stroke-width="1"/>
+          <circle cx="79" cy="56" r="3.4" fill="${accent}" stroke="#111827" stroke-width="1"/>
+          <circle cx="52" cy="37" r="3.4" fill="${primary}" stroke="#111827" stroke-width="1"/>
+
+          <!-- Jester Face -->
+          <circle cx="52" cy="70" r="12.5" fill="#fde68a" stroke="#111827" stroke-width="1.2"/>
+          <circle cx="47.5" cy="68" r="1.5" fill="#111827"/>
+          <circle cx="56.5" cy="68" r="1.5" fill="#111827"/>
+          <path d="M46.5 74 Q52 79 57.5 74" fill="none" stroke="${primary}" stroke-width="1.6" stroke-linecap="round"/>
+
+          <!-- Collar & Tunic -->
+          <path d="M35 84 L43 92 L52 85 L61 92 L69 84 L64 108 L40 108 Z" fill="${primary}" stroke="#111827" stroke-width="1.2"/>
+          <path d="M52 85 L61 92 L69 84 L64 108 L52 108 Z" fill="${secondary}" stroke="#111827" stroke-width="1.1"/>
+          <path d="M37 83 L44 90 L52 84 L60 90 L67 83" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
+
+          <!-- Bottom Banner -->
+          <rect x="16" y="116" width="72" height="17" rx="3" fill="${primary}" stroke="#111827" stroke-width="1.1"/>
+          <text x="52" y="128" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="9.5" letter-spacing="0.8" fill="#fef08a">COMODÍN</text>
+        </svg>
+      `;
+    }
+
+    function renderCardFaceHTML(card, { small = false, playable = false, isPieza = false, debugRank = null, onClickAttr = '', extraClass = '', topBadge = '' } = {}) {
+      let faceInner;
+      if (card.suit === 'comodin') {
+        faceInner = `<div class="w-full h-full" title="${cardLabel(card)}">${renderComodinSVG(card.value || 1)}</div>`;
+      } else if (spriteLoaded) {
+        const spritePos = getCardSpritePosition(card);
+        faceInner = `<div class="card-sprite-face" style="background-position: ${spritePos};" title="${cardLabel(card)}"></div>`;
+      } else {
+        faceInner = `<div class="w-full h-full flex flex-col items-center justify-center bg-amber-50 text-stone-900 font-bold text-xs p-1 text-center">
+             <span class="text-base">${card.value}</span>
+             <span class="text-[10px] uppercase">${SUIT_LABELS[card.suit] || card.suit}</span>
+           </div>`;
+      }
+
+      return `
+        <div ${onClickAttr} class="playing-card ${small ? 'small-card' : ''} ${playable ? 'playable' : ''} ${isPieza ? 'pieza-glow' : ''} ${extraClass}">
+          ${faceInner}
+          ${isPieza ? `<span class="absolute top-0.5 right-0.5 bg-amber-400/95 text-stone-950 text-[7px] font-extrabold px-1 py-0.5 rounded shadow border border-amber-700/50 leading-none">PIEZA</span>` : ''}
+          ${topBadge}
+          ${debugRank !== null ? `<span class="absolute bottom-0.5 left-0.5 bg-stone-950/90 text-amber-300 font-mono text-[8px] font-bold px-1 py-0.5 rounded border border-amber-500/40 leading-none">#${debugRank}</span>` : ''}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 3. GAME MODE & TRUCO STATE (Structured for easy 2P -> 4P expansion)
+     *************************************************************************/
+    let activeGame = 'truco'; // 'truco' | 'conga'
+
+    const state = {
+      players: [
+        { id: 0, name: 'Vos', isAI: false, team: 0, hand: [], initialHand: [], playedCards: [] },
+        { id: 1, name: 'IA',  isAI: true,  team: 1, hand: [], initialHand: [], playedCards: [] }
+      ],
+      scores: [0, 0], // team 0 (Human), team 1 (AI)
+      manoIndex: 0,   // alternates each hand
+      handNumber: 0,
+      muestra: null,
+      piezasMap: new Map(),
+      reyReplacedValue: null,
+
+      // Tricks
+      tricks: [
+        { cards: [null, null], winner: null }, // winner: 0, 1, or 'parda'
+        { cards: [null, null], winner: null },
+        { cards: [null, null], winner: null }
+      ],
+      currentTrick: 0,
+      turnIndex: 0,
+
+      // Phase: 'PLAY' | 'ENVIDO_RESPONSE' | 'FLOR_RESPONSE' | 'TRUCO_RESPONSE' | 'HAND_OVER' | 'MATCH_OVER'
+      phase: 'PLAY',
+
+      // Flor State
+      flor: {
+        resolved: false,
+        active: false,
+        caller: null,
+        responder: null,
+        stake: 3,
+        prevStake: 3,
+        isFalta: false,
+        level: 0 // 0=none, 1=Flor(3), 2=Con Flor Envido(6), 3=La Falta
+      },
+
+      // Envido State
+      envido: {
+        resolved: false,
+        active: false,
+        caller: null,
+        responder: null,
+        stake: 0,
+        prevStake: 1,
+        level: 0, // 0=none, 1=Envido(2), 2=Envido-Envido(4), 3=Falta Envido
+        pendingTrucoCaller: null // if Envido interrupted a Trick-1 Truco
+      },
+
+      // Truco State
+      truco: {
+        level: 0, // 0=none(1pt), 1=Truco(2), 2=Retruco(3), 3=Vale4(4)
+        stake: 1,
+        prevStake: 1,
+        holderOfQuiero: null, // null = anyone can call Truco; else playerIndex who accepted last raise
+        caller: null,
+        responder: null,
+        pending: false
+      },
+
+      debugMode: false,
+      aiBusy: false,
+      aiTimer: null
+    };
+
+    /*************************************************************************
+     * 4. LOGGING & SPEECH HELPERS
+     *************************************************************************/
+    function addLog(message, type = 'info') {
+      const logEl = document.getElementById('action-log');
+      const div = document.createElement('div');
+      const colors = {
+        info: 'text-stone-300 border-stone-700/60',
+        call: 'text-amber-300 border-amber-500/40 bg-amber-950/30',
+        win: 'text-emerald-300 border-emerald-500/40 bg-emerald-950/30',
+        ai: 'text-rose-300 border-rose-500/40 bg-rose-950/25',
+        system: 'text-sky-300 border-sky-500/40 bg-sky-950/30 font-semibold'
+      };
+      div.className = `px-2.5 py-1.5 rounded-lg border ${colors[type] || colors.info}`;
+      div.innerHTML = message;
+      logEl.prepend(div);
+    }
+
+    let speechTimeout = null;
+    function showAISpeech(text) {
+      const el = document.getElementById('ai-speech');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(speechTimeout);
+      speechTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function setStatus(text) {
+      document.getElementById('status-pill').innerHTML = text;
+    }
+
+    /*************************************************************************
+     * 5. MATCH & HAND LIFECYCLE
+     *************************************************************************/
+    function startNewMatch() {
+      clearTimeout(state.aiTimer);
+      state.aiBusy = false;
+      state.scores = [0, 0];
+      state.manoIndex = 0;
+      state.handNumber = 0;
+      document.getElementById('action-log').innerHTML = '';
+      document.getElementById('match-over-modal').classList.add('hidden');
+      document.getElementById('match-over-modal').classList.remove('flex');
+      addLog('Nueva partida de Truco Uruguayo a 30 puntos.', 'system');
+      dealNewHand(false);
+    }
+
+    function dealNewHand(alternateMano = true) {
+      clearTimeout(state.aiTimer);
+      state.aiBusy = false;
+
+      if (alternateMano) {
+        state.manoIndex = (state.manoIndex + 1) % state.players.length;
+      }
+      state.handNumber += 1;
+
+      const deck = createShuffledDeck();
+      for (const p of state.players) {
+        p.hand = [deck.pop(), deck.pop(), deck.pop()];
+        p.initialHand = [...p.hand];
+        p.playedCards = [];
+      }
+
+      state.muestra = deck.pop();
+      const { map, reyReplacedValue } = buildPiezasMap(state.muestra);
+      state.piezasMap = map;
+      state.reyReplacedValue = reyReplacedValue;
+
+      state.tricks = [
+        { cards: [null, null], winner: null },
+        { cards: [null, null], winner: null },
+        { cards: [null, null], winner: null }
+      ];
+      state.currentTrick = 0;
+      state.turnIndex = state.manoIndex;
+      state.phase = 'PLAY';
+
+      state.flor = { resolved: false, active: false, caller: null, responder: null, stake: 3, prevStake: 3, isFalta: false, level: 0 };
+      state.envido = { resolved: false, active: false, caller: null, responder: null, stake: 0, prevStake: 1, level: 0, pendingTrucoCaller: null };
+      state.truco = { level: 0, stake: 1, prevStake: 1, holderOfQuiero: null, caller: null, responder: null, pending: false };
+
+      document.getElementById('btn-next-hand').classList.add('hidden');
+      document.getElementById('ai-speech').classList.add('hidden');
+
+      addLog(`<strong>Mano #${state.handNumber}</strong> — Mano: ${state.players[state.manoIndex].name}. Muestra: <strong>${cardLabel(state.muestra)}</strong>.`, 'system');
+      if (reyReplacedValue !== null) {
+        addLog(`Regla del Rey: El <strong>12 de ${SUIT_LABELS[state.muestra.suit]}</strong> reemplaza al ${reyReplacedValue} como Pieza.`, 'call');
+      }
+
+      renderAll();
+      checkTurn();
+    }
+
+    function awardPoints(teamIndex, pts, reason) {
+      state.scores[teamIndex] = Math.min(TARGET_SCORE, state.scores[teamIndex] + pts);
+      const winnerName = teamIndex === 0 ? 'Tú' : 'IA';
+      addLog(`<strong>+${pts} pt${pts > 1 ? 's' : ''} para ${winnerName}</strong> (${reason}). Marcador: ${state.scores[0]} - ${state.scores[1]}.`, teamIndex === 0 ? 'win' : 'ai');
+      renderScoreboard();
+
+      if (state.scores[teamIndex] >= TARGET_SCORE) {
+        state.phase = 'MATCH_OVER';
+        clearTimeout(state.aiTimer);
+        showMatchOver(teamIndex);
+        return true;
+      }
+      return false;
+    }
+
+    function showMatchOver(winnerTeam) {
+      const modal = document.getElementById('match-over-modal');
+      const title = document.getElementById('match-winner-title');
+      const sub = document.getElementById('match-winner-sub');
+      const icon = document.getElementById('match-winner-icon');
+
+      if (winnerTeam === 0) {
+        icon.textContent = '🏆';
+        title.textContent = '¡Ganaste la Partida!';
+      } else {
+        icon.textContent = '🤖';
+        title.textContent = 'Ganó la IA';
+      }
+      sub.textContent = `Marcador final: Tú ${state.scores[0]} — IA ${state.scores[1]}`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderAll();
+    }
+
+    function endHand(winnerIndex, pts, reason) {
+      if (state.phase === 'MATCH_OVER') return;
+      state.phase = 'HAND_OVER';
+      const matchEnded = awardPoints(winnerIndex, pts, reason);
+      if (!matchEnded) {
+        setStatus(`Mano terminada: ${state.players[winnerIndex].name} gana ${pts} pt${pts > 1 ? 's' : ''} (${reason}).`);
+        document.getElementById('btn-next-hand').classList.remove('hidden');
+      }
+      renderAll();
+    }
+
+    /*************************************************************************
+     * 6. VALIDATION HELPERS (Legal Calls)
+     *************************************************************************/
+    function isFirstTurnOfPlayer(playerIdx) {
+      return state.currentTrick === 0 && state.players[playerIdx].playedCards.length === 0;
+    }
+
+    function playerHasFlor(playerIdx) {
+      return evaluateFlor(state.players[playerIdx].initialHand, state.muestra, state.piezasMap).hasFlor;
+    }
+
+    function canCallFlor(playerIdx) {
+      if (state.flor.resolved || state.flor.active) return false;
+      if (!playerHasFlor(playerIdx)) return false;
+      // Can call on Trick 1 before playing first card, or when responding to Envido/Truco on Trick 1
+      if (state.phase === 'PLAY' && state.turnIndex === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
+      if (state.phase === 'ENVIDO_RESPONSE' && state.envido.responder === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === playerIdx && isFirstTurnOfPlayer(playerIdx)) return true;
+      return false;
+    }
+
+    function canCallEnvido(playerIdx) {
+      if (state.flor.resolved || state.flor.active) return false;
+      if (state.envido.resolved || state.envido.active) return false;
+      if (!isFirstTurnOfPlayer(playerIdx)) return false;
+      if (state.phase === 'PLAY' && state.turnIndex === playerIdx) return true;
+      // Envido está primero when responding to a Trick-1 Truco!
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === playerIdx && state.truco.level === 1) return true;
+      return false;
+    }
+
+    function canCallTrucoRaise(playerIdx) {
+      if (state.truco.level >= 3) return false; // Already Vale 4
+      if (state.phase === 'PLAY' && state.turnIndex === playerIdx) {
+        return state.truco.holderOfQuiero === null || state.truco.holderOfQuiero === playerIdx;
+      }
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === playerIdx) {
+        return true;
+      }
+      return false;
+    }
+
+    function getFaltaPoints() {
+      const leaderScore = Math.max(state.scores[0], state.scores[1]);
+      return Math.max(1, TARGET_SCORE - leaderScore);
+    }
+
+    /*************************************************************************
+     * 7. TRUCO GAMEPLAY ACTIONS (PLAY, FLOR, ENVIDO, TRUCO, MAZO)
+     *************************************************************************/
+    const TRUCO_NAMES = ['', 'Truco', 'Retruco', 'Vale 4'];
+
+    function playCard(playerIdx, cardIdx) {
+      if (activeGame !== 'truco') return;
+      if (state.phase !== 'PLAY' || state.turnIndex !== playerIdx) return;
+
+      const player = state.players[playerIdx];
+      if (cardIdx < 0 || cardIdx >= player.hand.length) return;
+
+      const [card] = player.hand.splice(cardIdx, 1);
+      player.playedCards.push(card);
+
+      const trick = state.tricks[state.currentTrick];
+      trick.cards[playerIdx] = card;
+
+      addLog(`${player.name} jugó <strong>${cardLabel(card)}</strong>.`, playerIdx === 0 ? 'info' : 'ai');
+
+      // Once both players have played in trick 0, Envido & Flor are closed
+      if (state.currentTrick === 0 && trick.cards[0] && trick.cards[1]) {
+        state.envido.resolved = true;
+        state.flor.resolved = true;
+      }
+
+      // Check if both played this trick
+      if (trick.cards[0] && trick.cards[1]) {
+        resolveTrick();
+      } else {
+        state.turnIndex = 1 - playerIdx;
+        renderAll();
+        checkTurn();
+      }
+    }
+
+    function resolveTrick() {
+      const tIdx = state.currentTrick;
+      const trick = state.tricks[tIdx];
+      const r0 = getTrucoRank(trick.cards[0], state.muestra, state.piezasMap);
+      const r1 = getTrucoRank(trick.cards[1], state.muestra, state.piezasMap);
+
+      if (r0 < r1) {
+        trick.winner = 0;
+        addLog(`1ª/2ª/3ª`.slice(tIdx * 3, tIdx * 3 + 2) + ` Baza: gana <strong>Vos</strong>.`, 'win');
+      } else if (r1 < r0) {
+        trick.winner = 1;
+        addLog(`1ª/2ª/3ª`.slice(tIdx * 3, tIdx * 3 + 2) + ` Baza: gana <strong>IA</strong>.`, 'ai');
+      } else {
+        trick.winner = 'parda';
+        addLog(`1ª/2ª/3ª`.slice(tIdx * 3, tIdx * 3 + 2) + ` Baza: <strong>Parda</strong> (empate).`, 'call');
+      }
+
+      // Check Truco Uruguayo hand win conditions (including Pardas)
+      const w0 = state.tricks[0].winner;
+      const w1 = state.tricks[1].winner;
+      const w2 = state.tricks[2].winner;
+      let handWinner = null;
+
+      if (tIdx === 1) {
+        if (w0 === 0 && w1 === 0) handWinner = 0;
+        else if (w0 === 1 && w1 === 1) handWinner = 1;
+        else if (w0 === 'parda' && (w1 === 0 || w1 === 1)) handWinner = w1;
+        else if ((w0 === 0 || w0 === 1) && w1 === 'parda') handWinner = w0;
+      } else if (tIdx === 2) {
+        if (w2 === 0 || w2 === 1) handWinner = w2;
+        else if (w0 === 0 || w0 === 1) handWinner = w0; // Parda in 3rd -> winner of 1st wins
+        else handWinner = state.manoIndex; // Triple parda -> Mano wins
+      }
+
+      if (handWinner !== null) {
+        const label = state.truco.level > 0 ? TRUCO_NAMES[state.truco.level] : 'Truco';
+        endHand(handWinner, state.truco.stake, label);
+        return;
+      }
+
+      // Advance to next trick; winner of trick leads (if parda, Mano leads)
+      state.currentTrick += 1;
+      state.turnIndex = trick.winner === 'parda' ? state.manoIndex : trick.winner;
+      renderAll();
+      checkTurn();
+    }
+
+    function callFlor(playerIdx) {
+      if (!canCallFlor(playerIdx)) return;
+      const oppIdx = 1 - playerIdx;
+
+      // Flor cancels any active or pending Envido
+      if (state.envido.active) {
+        addLog(`¡La Flor anula el Envido!`, 'call');
+        state.envido.active = false;
+      }
+      state.envido.resolved = true;
+
+      // Remember if Truco was pending so we resume it after Flor
+      const pendingTruco = state.phase === 'TRUCO_RESPONSE';
+      if (pendingTruco) {
+        state.envido.pendingTrucoCaller = state.truco.caller;
+      }
+
+      if (playerIdx === 1) showAISpeech('¡FLOR!');
+      addLog(`${state.players[playerIdx].name} canta <strong>¡FLOR!</strong>`, 'call');
+
+      // If opponent ALSO has Flor, enter FLOR_RESPONSE
+      if (playerHasFlor(oppIdx)) {
+        state.flor = {
+          resolved: false,
+          active: true,
+          caller: playerIdx,
+          responder: oppIdx,
+          stake: 3,
+          prevStake: 3,
+          isFalta: false,
+          level: 1
+        };
+        state.phase = 'FLOR_RESPONSE';
+        renderAll();
+        checkTurn();
+      } else {
+        // Uncontested Flor: immediate +3 pts
+        state.flor.resolved = true;
+        state.flor.active = false;
+        const ended = awardPoints(playerIdx, 3, 'Flor');
+        if (ended) return;
+        resumeAfterEnvidoOrFlor();
+      }
+    }
+
+    function respondFlor(playerIdx, action) {
+      if (state.phase !== 'FLOR_RESPONSE' || state.flor.responder !== playerIdx) return;
+      const oppIdx = 1 - playerIdx;
+
+      if (action === 'flor_compare') {
+        if (playerIdx === 1) showAISpeech('¡Flor!');
+        addLog(`${state.players[playerIdx].name} responde <strong>¡Flor!</strong> (por 3 pts).`, 'call');
+        resolveFlorShowdown(3);
+      } else if (action === 'con_flor_envido') {
+        if (playerIdx === 1) showAISpeech('¡Con Flor Envido!');
+        addLog(`${state.players[playerIdx].name} sube a <strong>Con Flor Envido</strong> (6 pts).`, 'call');
+        state.flor.prevStake = 4; // Rejecting Con Flor Envido gives 4 pts
+        state.flor.stake = 6;
+        state.flor.level = 2;
+        state.flor.caller = playerIdx;
+        state.flor.responder = oppIdx;
+        renderAll();
+        checkTurn();
+      } else if (action === 'con_flor_falta') {
+        const falta = getFaltaPoints();
+        if (playerIdx === 1) showAISpeech('¡Con Flor la Falta!');
+        addLog(`${state.players[playerIdx].name} sube a <strong>Con Flor la Falta</strong> (${falta} pts).`, 'call');
+        state.flor.prevStake = state.flor.level === 2 ? 6 : 4;
+        state.flor.stake = falta;
+        state.flor.isFalta = true;
+        state.flor.level = 3;
+        state.flor.caller = playerIdx;
+        state.flor.responder = oppIdx;
+        renderAll();
+        checkTurn();
+      } else if (action === 'con_flor_me_achico') {
+        if (playerIdx === 1) showAISpeech('Con Flor me achico');
+        addLog(`${state.players[playerIdx].name} dice <strong>Con Flor me achico</strong>.`, 'call');
+        state.flor.active = false;
+        state.flor.resolved = true;
+        const ended = awardPoints(oppIdx, 3, 'Flor (rival se achicó)');
+        if (!ended) resumeAfterEnvidoOrFlor();
+      } else if (action === 'quiero') {
+        if (playerIdx === 1) showAISpeech('¡Quiero!');
+        addLog(`${state.players[playerIdx].name} dice <strong>¡Quiero!</strong>`, 'call');
+        resolveFlorShowdown(state.flor.stake);
+      } else if (action === 'no_quiero') {
+        if (playerIdx === 1) showAISpeech('No quiero');
+        addLog(`${state.players[playerIdx].name} dice <strong>No quiero</strong>.`, 'call');
+        state.flor.active = false;
+        state.flor.resolved = true;
+        const ended = awardPoints(oppIdx, state.flor.prevStake, 'Flor no querida');
+        if (!ended) resumeAfterEnvidoOrFlor();
+      }
+    }
+
+    function resolveFlorShowdown(pts) {
+      const f0 = evaluateFlor(state.players[0].initialHand, state.muestra, state.piezasMap).points;
+      const f1 = evaluateFlor(state.players[1].initialHand, state.muestra, state.piezasMap).points;
+      let winner = 0;
+      if (f0 > f1) winner = 0;
+      else if (f1 > f0) winner = 1;
+      else winner = state.manoIndex; // Tie goes to Mano
+
+      state.flor.active = false;
+      state.flor.resolved = true;
+      addLog(`Desempate de Flor: Vos <strong>${f0}</strong> vs IA <strong>${f1}</strong>.`, 'system');
+      const ended = awardPoints(winner, pts, `Flor (${winner === 0 ? f0 : f1} pts)`);
+      if (!ended) resumeAfterEnvidoOrFlor();
+    }
+
+    function callEnvido(playerIdx, mode = 'envido') {
+      if (!canCallEnvido(playerIdx)) return;
+      const oppIdx = 1 - playerIdx;
+
+      // Normalize boolean legacy arg if passed
+      const m = mode === true ? 'falta' : (mode === false ? 'envido' : mode);
+
+      const pendingTrucoCaller = state.phase === 'TRUCO_RESPONSE' ? state.truco.caller : null;
+      if (pendingTrucoCaller !== null) {
+        addLog(`${state.players[playerIdx].name}: <strong>¡El Envido está primero!</strong>`, 'call');
+      }
+
+      let stake = 2;
+      let level = 1;
+      let label = 'Envido';
+      if (m === 'real') {
+        stake = 3;
+        level = 3;
+        label = 'Real Envido';
+      } else if (m === 'falta') {
+        stake = getFaltaPoints();
+        level = 4;
+        label = 'Falta Envido';
+      }
+
+      if (playerIdx === 1) showAISpeech(`¡${label}!`);
+      addLog(`${state.players[playerIdx].name} canta <strong>${label}</strong> (${stake} pts).`, 'call');
+
+      state.envido = {
+        resolved: false,
+        active: true,
+        caller: playerIdx,
+        responder: oppIdx,
+        stake,
+        prevStake: 1,
+        level,
+        pendingTrucoCaller
+      };
+      state.phase = 'ENVIDO_RESPONSE';
+      renderAll();
+      checkTurn();
+    }
+
+    function respondEnvido(playerIdx, action) {
+      if (state.phase !== 'ENVIDO_RESPONSE' || state.envido.responder !== playerIdx) return;
+      const oppIdx = 1 - playerIdx;
+
+      if (action === 'quiero') {
+        if (playerIdx === 1) showAISpeech('¡Quiero!');
+        addLog(`${state.players[playerIdx].name} dice <strong>¡Quiero!</strong>`, 'call');
+        resolveEnvidoShowdown();
+      } else if (action === 'no_quiero') {
+        if (playerIdx === 1) showAISpeech('No quiero');
+        addLog(`${state.players[playerIdx].name} dice <strong>No quiero</strong>.`, 'call');
+        state.envido.active = false;
+        state.envido.resolved = true;
+        const ended = awardPoints(oppIdx, state.envido.prevStake, 'Envido no querido');
+        if (!ended) resumeAfterEnvidoOrFlor();
+      } else if (action === 'envido_raise') {
+        if (playerIdx === 1) showAISpeech('¡Envido!');
+        state.envido.prevStake = state.envido.stake;
+        state.envido.stake += 2;
+        state.envido.level = 2;
+        state.envido.caller = playerIdx;
+        state.envido.responder = oppIdx;
+        addLog(`${state.players[playerIdx].name} sube a <strong>Envido-Envido</strong> (${state.envido.stake} pts).`, 'call');
+        renderAll();
+        checkTurn();
+      } else if (action === 'real_envido') {
+        if (playerIdx === 1) showAISpeech('¡Real Envido!');
+        state.envido.prevStake = state.envido.stake;
+        state.envido.stake += 3;
+        state.envido.level = 3;
+        state.envido.caller = playerIdx;
+        state.envido.responder = oppIdx;
+        addLog(`${state.players[playerIdx].name} sube a <strong>Real Envido</strong> (${state.envido.stake} pts).`, 'call');
+        renderAll();
+        checkTurn();
+      } else if (action === 'falta_envido') {
+        const falta = getFaltaPoints();
+        if (playerIdx === 1) showAISpeech('¡Falta Envido!');
+        state.envido.prevStake = state.envido.stake;
+        state.envido.stake = falta;
+        state.envido.level = 4;
+        state.envido.caller = playerIdx;
+        state.envido.responder = oppIdx;
+        addLog(`${state.players[playerIdx].name} sube a <strong>Falta Envido</strong> (${falta} pts).`, 'call');
+        renderAll();
+        checkTurn();
+      }
+    }
+
+    function resolveEnvidoShowdown() {
+      const e0 = evaluateEnvido(state.players[0].initialHand, state.muestra, state.piezasMap);
+      const e1 = evaluateEnvido(state.players[1].initialHand, state.muestra, state.piezasMap);
+      let winner = 0;
+      if (e0 > e1) winner = 0;
+      else if (e1 > e0) winner = 1;
+      else winner = state.manoIndex; // Tie goes to Mano
+
+      const pts = state.envido.stake;
+      state.envido.active = false;
+      state.envido.resolved = true;
+      addLog(`Envido: Vos <strong>${e0}</strong> vs IA <strong>${e1}</strong>.`, 'system');
+      const ended = awardPoints(winner, pts, `Envido (${winner === 0 ? e0 : e1} pts)`);
+      if (!ended) resumeAfterEnvidoOrFlor();
+    }
+
+    function resumeAfterEnvidoOrFlor() {
+      if (state.phase === 'MATCH_OVER' || state.phase === 'HAND_OVER') return;
+      if (state.envido.pendingTrucoCaller !== null) {
+        state.envido.pendingTrucoCaller = null;
+        state.phase = 'TRUCO_RESPONSE';
+      } else {
+        state.phase = 'PLAY';
+      }
+      renderAll();
+      checkTurn();
+    }
+
+    function callTrucoRaise(playerIdx) {
+      if (!canCallTrucoRaise(playerIdx)) return;
+      const oppIdx = 1 - playerIdx;
+      const nextLevel = state.truco.level + 1;
+      const callName = TRUCO_NAMES[nextLevel];
+
+      if (playerIdx === 1) showAISpeech(`¡${callName}!`);
+      addLog(`${state.players[playerIdx].name} canta <strong>¡${callName}!</strong> (${nextLevel + 1} pts).`, 'call');
+
+      state.truco.prevStake = state.truco.stake;
+      state.truco.level = nextLevel;
+      state.truco.caller = playerIdx;
+      state.truco.responder = oppIdx;
+      state.truco.pending = true;
+      state.phase = 'TRUCO_RESPONSE';
+      renderAll();
+      checkTurn();
+    }
+
+    function respondTruco(playerIdx, action) {
+      if (state.phase !== 'TRUCO_RESPONSE' || state.truco.responder !== playerIdx) return;
+      const oppIdx = 1 - playerIdx;
+
+      if (action === 'quiero') {
+        if (playerIdx === 1) showAISpeech('¡Quiero!');
+        addLog(`${state.players[playerIdx].name} acepta: <strong>¡Quiero!</strong>`, 'call');
+        state.truco.stake = state.truco.level + 1;
+        state.truco.holderOfQuiero = playerIdx;
+        state.truco.pending = false;
+        state.phase = 'PLAY';
+        renderAll();
+        checkTurn();
+      } else if (action === 'no_quiero') {
+        if (playerIdx === 1) showAISpeech('No quiero');
+        addLog(`${state.players[playerIdx].name} rechaza: <strong>No quiero</strong>.`, 'call');
+        state.truco.pending = false;
+        endHand(oppIdx, state.truco.prevStake, `${TRUCO_NAMES[state.truco.level]} no querido`);
+      } else if (action === 'raise' && state.truco.level < 3) {
+        // Accepting current level implicitly and raising to next
+        state.truco.stake = state.truco.level + 1;
+        state.truco.prevStake = state.truco.stake;
+        state.truco.level += 1;
+        const nextName = TRUCO_NAMES[state.truco.level];
+        if (playerIdx === 1) showAISpeech(`¡Quiero ${nextName}!`);
+        addLog(`${state.players[playerIdx].name} sube a <strong>¡${nextName}!</strong> (${state.truco.level + 1} pts).`, 'call');
+        state.truco.caller = playerIdx;
+        state.truco.responder = oppIdx;
+        renderAll();
+        checkTurn();
+      }
+    }
+
+    function foldHand(playerIdx) {
+      if (state.phase === 'HAND_OVER' || state.phase === 'MATCH_OVER') return;
+      const oppIdx = 1 - playerIdx;
+      if (playerIdx === 1) showAISpeech('Me voy al mazo');
+      addLog(`${state.players[playerIdx].name} se va al mazo.`, 'call');
+      const pts = state.truco.pending ? state.truco.prevStake : state.truco.stake;
+      endHand(oppIdx, pts, 'Se fue al mazo');
+    }
+
+    /*************************************************************************
+     * 8. AI OPPONENT ENGINE (TRUCO)
+     *************************************************************************/
+    function checkTurn() {
+      if (activeGame !== 'truco') return;
+      if (state.phase === 'HAND_OVER' || state.phase === 'MATCH_OVER') return;
+
+      let aiShouldAct = false;
+      if (state.phase === 'PLAY' && state.turnIndex === 1) aiShouldAct = true;
+      if (state.phase === 'ENVIDO_RESPONSE' && state.envido.responder === 1) aiShouldAct = true;
+      if (state.phase === 'FLOR_RESPONSE' && state.flor.responder === 1) aiShouldAct = true;
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === 1) aiShouldAct = true;
+
+      if (aiShouldAct && !state.aiBusy) {
+        state.aiBusy = true;
+        state.aiTimer = setTimeout(() => {
+          state.aiBusy = false;
+          runAITurn();
+        }, 700);
+      }
+    }
+
+    function getAIHandStrength() {
+      const cards = state.players[1].hand;
+      if (cards.length === 0) return 15;
+      const ranks = cards.map(c => getTrucoRank(c, state.muestra, state.piezasMap));
+      const best = Math.min(...ranks);
+      const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
+      return { best, avg };
+    }
+
+    function runAITurn() {
+      if (activeGame !== 'truco') return;
+      if (state.phase === 'HAND_OVER' || state.phase === 'MATCH_OVER') return;
+
+      const ai = state.players[1];
+      const florInfo = evaluateFlor(ai.initialHand, state.muestra, state.piezasMap);
+      const envidoPts = evaluateEnvido(ai.initialHand, state.muestra, state.piezasMap);
+
+      // 1. Responding to FLOR
+      if (state.phase === 'FLOR_RESPONSE' && state.flor.responder === 1) {
+        if (state.flor.level === 1) {
+          if (florInfo.points >= 34) return respondFlor(1, 'con_flor_envido');
+          return respondFlor(1, 'flor_compare');
+        } else {
+          if (florInfo.points >= 31) return respondFlor(1, 'quiero');
+          return respondFlor(1, 'no_quiero');
+        }
+      }
+
+      // 2. Responding to ENVIDO
+      if (state.phase === 'ENVIDO_RESPONSE' && state.envido.responder === 1) {
+        if (canCallFlor(1)) return callFlor(1);
+        if (state.envido.level === 1) {
+          if (envidoPts >= 32 && Math.random() < 0.7) return respondEnvido(1, 'envido_raise');
+          if (envidoPts >= 26) return respondEnvido(1, 'quiero');
+          return respondEnvido(1, 'no_quiero');
+        } else if (state.envido.level === 2) {
+          if (envidoPts >= 29) return respondEnvido(1, 'quiero');
+          return respondEnvido(1, 'no_quiero');
+        } else {
+          // Falta Envido
+          if (envidoPts >= 31) return respondEnvido(1, 'quiero');
+          return respondEnvido(1, 'no_quiero');
+        }
+      }
+
+      // 3. Responding to TRUCO
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === 1) {
+        if (canCallFlor(1)) return callFlor(1);
+        if (canCallEnvido(1) && envidoPts >= 28) return callEnvido(1, false);
+
+        const { best, avg } = getAIHandStrength();
+        const wonFirst = state.tricks[0].winner === 1;
+        const threshold = state.truco.level === 1 ? 10.5 : (state.truco.level === 2 ? 8 : 6);
+
+        if ((best <= 5 && state.truco.level < 3) || (wonFirst && best <= 7 && state.truco.level < 3 && Math.random() < 0.5)) {
+          return respondTruco(1, 'raise');
+        }
+        if (avg <= threshold || best <= 7 || (wonFirst && best <= 10)) {
+          return respondTruco(1, 'quiero');
+        }
+        return respondTruco(1, 'no_quiero');
+      }
+
+      // 4. Normal PLAY turn
+      if (state.phase === 'PLAY' && state.turnIndex === 1) {
+        // Always declare Flor on first turn if holding one
+        if (canCallFlor(1)) return callFlor(1);
+
+        // Consider calling Envido on first turn
+        if (canCallEnvido(1) && envidoPts >= 28 && Math.random() < 0.85) {
+          return callEnvido(1, false);
+        }
+
+        // Consider calling Truco / Retruco
+        if (canCallTrucoRaise(1)) {
+          const { best, avg } = getAIHandStrength();
+          const wonFirst = state.tricks[0].winner === 1;
+          if ((best <= 5 && avg <= 9) || (wonFirst && best <= 8) || (state.currentTrick === 2 && best <= 7)) {
+            if (Math.random() < 0.65) return callTrucoRaise(1);
+          }
+        }
+
+        // Choose which card to play
+        const trick = state.tricks[state.currentTrick];
+        const humanCard = trick.cards[0];
+        const rankedHand = ai.hand.map((c, idx) => ({
+          idx,
+          rank: getTrucoRank(c, state.muestra, state.piezasMap)
+        }));
+
+        let chosenIdx = 0;
+        if (humanCard) {
+          // AI is playing second in trick: try to beat human with weakest winning card
+          const humanRank = getTrucoRank(humanCard, state.muestra, state.piezasMap);
+          const winners = rankedHand.filter(item => item.rank < humanRank).sort((a, b) => b.rank - a.rank);
+          if (winners.length > 0) {
+            chosenIdx = winners[0].idx;
+          } else {
+            // Can't beat: dump weakest card
+            rankedHand.sort((a, b) => b.rank - a.rank);
+            chosenIdx = rankedHand[0].idx;
+          }
+        } else {
+          // AI leads the trick: play strongest on Trick 1 or 3, or medium
+          rankedHand.sort((a, b) => a.rank - b.rank);
+          chosenIdx = rankedHand[0].idx;
+        }
+
+        playCard(1, chosenIdx);
+      }
+    }
+
+    /*************************************************************************
+     * 9. UI RENDERING
+     *************************************************************************/
+    function renderScoreboard() {
+      const s0 = state.scores[0];
+      const s1 = state.scores[1];
+      document.getElementById('score-p0-num').textContent = s0;
+      document.getElementById('score-p1-num').textContent = s1;
+      document.getElementById('score-p0-target').textContent = '/30';
+      document.getElementById('score-p1-target').textContent = '/30';
+      document.getElementById('score-p0-phase').textContent = s0 <= 15 ? `${s0} Malas` : `${s0 - 15} Buenas`;
+      document.getElementById('score-p1-phase').textContent = s1 <= 15 ? `${s1} Malas` : `${s1 - 15} Buenas`;
+
+      document.getElementById('mano-badge').textContent = `Mano: ${state.players[state.manoIndex].name}`;
+      document.getElementById('hand-counter').textContent = `Mano #${state.handNumber}`;
+      document.getElementById('truco-stake-pill').innerHTML = `Truco: <strong>${state.truco.stake} pt${state.truco.stake > 1 ? 's' : ''}</strong>`;
+
+      const envPill = document.getElementById('envido-stake-pill');
+      if (state.flor.active) {
+        envPill.textContent = `Flor: ${state.flor.stake} pts`;
+      } else if (state.flor.resolved) {
+        envPill.textContent = `Flor: Resuelta`;
+      } else if (state.envido.active) {
+        envPill.textContent = `Envido: ${state.envido.stake} pts`;
+      } else if (state.envido.resolved) {
+        envPill.textContent = `Envido: Cerrado`;
+      } else {
+        envPill.textContent = `Envido: Disponible`;
+      }
+    }
+
+    function renderMuestra() {
+      if (!state.muestra) return;
+
+      // Render mini deck visual back
+      const deckEl = document.getElementById('deck-visual');
+      if (deckEl) {
+        deckEl.outerHTML = renderCardBackHTML(true).replace('class="playing-card small-card', 'id="deck-visual" class="playing-card small-card opacity-95');
+      }
+
+      // Render Muestra face card
+      document.getElementById('muestra-slot').innerHTML = renderCardFaceHTML(state.muestra, {
+        small: true
+      });
+
+      // Suit label & ordered active Piezas list
+      document.getElementById('muestra-suit-label').textContent = `Palo: ${SUIT_LABELS[state.muestra.suit]}`;
+      const activePiezaValues = BASE_PIEZAS.map(p =>
+        state.reyReplacedValue === p.value ? '12(Rey)' : String(p.value)
+      );
+      document.getElementById('piezas-list').textContent = `Piezas: ${activePiezaValues.join(' · ')}`;
+
+      const reyBadge = document.getElementById('rey-replacement-badge');
+      if (state.reyReplacedValue !== null) {
+        reyBadge.textContent = `Rey (12) reemplaza al ${state.reyReplacedValue}`;
+        reyBadge.classList.remove('hidden');
+      } else {
+        reyBadge.classList.add('hidden');
+      }
+    }
+
+    function renderHands() {
+      // AI Hand
+      const aiHandEl = document.getElementById('ai-hand');
+      aiHandEl.innerHTML = state.players[1].hand.map(card => {
+        if (state.debugMode) {
+          const isPieza = !!getPiezaInfo(card, state.muestra, state.piezasMap);
+          const rank = getTrucoRank(card, state.muestra, state.piezasMap);
+          return renderCardFaceHTML(card, { small: true, isPieza, debugRank: rank });
+        }
+        return renderCardBackHTML(true);
+      }).join('');
+
+      // Human Hand
+      const humanHandEl = document.getElementById('human-hand');
+      const canPlay = state.phase === 'PLAY' && state.turnIndex === 0;
+      humanHandEl.innerHTML = state.players[0].hand.map((card, idx) => {
+        const isPieza = !!getPiezaInfo(card, state.muestra, state.piezasMap);
+        const rank = state.debugMode ? getTrucoRank(card, state.muestra, state.piezasMap) : null;
+        return renderCardFaceHTML(card, {
+          small: false,
+          playable: canPlay,
+          isPieza,
+          debugRank: rank,
+          onClickAttr: canPlay ? `onclick="playCard(0, ${idx})"` : ''
+        });
+      }).join('');
+
+      // Debug stats badges
+      const aiStats = document.getElementById('ai-debug-stats');
+      const huStats = document.getElementById('human-debug-stats');
+      const debugDealBtn = document.getElementById('btn-debug-deal');
+
+      if (state.debugMode) {
+        const f0 = evaluateFlor(state.players[0].initialHand, state.muestra, state.piezasMap);
+        const e0 = evaluateEnvido(state.players[0].initialHand, state.muestra, state.piezasMap);
+        const f1 = evaluateFlor(state.players[1].initialHand, state.muestra, state.piezasMap);
+        const e1 = evaluateEnvido(state.players[1].initialHand, state.muestra, state.piezasMap);
+
+        huStats.textContent = `Envido: ${e0} | Flor: ${f0.hasFlor ? f0.points : 'No'}`;
+        aiStats.textContent = `Envido: ${e1} | Flor: ${f1.hasFlor ? f1.points : 'No'}`;
+        huStats.classList.remove('hidden');
+        aiStats.classList.remove('hidden');
+        debugDealBtn.classList.remove('hidden');
+      } else {
+        huStats.classList.add('hidden');
+        aiStats.classList.add('hidden');
+        debugDealBtn.classList.add('hidden');
+      }
+    }
+
+    function renderTricks() {
+      for (let i = 0; i < 3; i++) {
+        const trick = state.tricks[i];
+        const aiSlot = document.getElementById(`trick-${i}-ai`);
+        const huSlot = document.getElementById(`trick-${i}-human`);
+        const badge = document.getElementById(`trick-badge-${i}`);
+
+        aiSlot.innerHTML = trick.cards[1]
+          ? `<div class="card-enter">${renderCardFaceHTML(trick.cards[1], { small: true, isPieza: !!getPiezaInfo(trick.cards[1], state.muestra, state.piezasMap), debugRank: state.debugMode ? getTrucoRank(trick.cards[1], state.muestra, state.piezasMap) : null })}</div>`
+          : '';
+
+        huSlot.innerHTML = trick.cards[0]
+          ? `<div class="card-enter">${renderCardFaceHTML(trick.cards[0], { small: true, isPieza: !!getPiezaInfo(trick.cards[0], state.muestra, state.piezasMap), debugRank: state.debugMode ? getTrucoRank(trick.cards[0], state.muestra, state.piezasMap) : null })}</div>`
+          : '';
+
+        if (trick.winner !== null) {
+          badge.classList.remove('hidden', 'bg-emerald-500/30', 'text-emerald-200', 'bg-rose-500/30', 'text-rose-200', 'bg-amber-500/30', 'text-amber-200');
+          if (trick.winner === 0) {
+            badge.textContent = 'Tú';
+            badge.classList.add('bg-emerald-500/30', 'text-emerald-200');
+          } else if (trick.winner === 1) {
+            badge.textContent = 'IA';
+            badge.classList.add('bg-rose-500/30', 'text-rose-200');
+          } else {
+            badge.textContent = 'Parda';
+            badge.classList.add('bg-amber-500/30', 'text-amber-200');
+          }
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderActionBar() {
+      const bar = document.getElementById('action-bar');
+      const btns = [];
+
+      const mkBtn = (label, onClick, styleClass, disabled = false) =>
+        `<button onclick="${onClick}" ${disabled ? 'disabled' : ''} class="btn-game px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ${styleClass}">${label}</button>`;
+
+      if (state.phase === 'HAND_OVER' || state.phase === 'MATCH_OVER') {
+        bar.innerHTML = `<span class="text-xs text-stone-300">Mano finalizada.</span>`;
+        return;
+      }
+
+      // Human needs to respond to FLOR
+      if (state.phase === 'FLOR_RESPONSE' && state.flor.responder === 0) {
+        setStatus(`IA cantó Flor. ¡Tú también tienes Flor! Elige tu respuesta.`);
+        if (state.flor.level === 1) {
+          btns.push(mkBtn('¡Flor! (3 pts)', `respondFlor(0, 'flor_compare')`, 'bg-amber-400 hover:bg-amber-300 text-stone-950'));
+          btns.push(mkBtn('Con Flor Envido (6 pts)', `respondFlor(0, 'con_flor_envido')`, 'bg-orange-500 hover:bg-orange-400 text-white'));
+          btns.push(mkBtn(`Con Flor la Falta (${getFaltaPoints()})`, `respondFlor(0, 'con_flor_falta')`, 'bg-rose-600 hover:bg-rose-500 text-white'));
+          btns.push(mkBtn('Con Flor me achico', `respondFlor(0, 'con_flor_me_achico')`, 'bg-stone-600 hover:bg-stone-500 text-white'));
+        } else {
+          btns.push(mkBtn('¡Quiero!', `respondFlor(0, 'quiero')`, 'bg-emerald-500 hover:bg-emerald-400 text-stone-950'));
+          btns.push(mkBtn('No Quiero', `respondFlor(0, 'no_quiero')`, 'bg-stone-600 hover:bg-stone-500 text-white'));
+          if (state.flor.level === 2) {
+            btns.push(mkBtn(`Con Flor la Falta (${getFaltaPoints()})`, `respondFlor(0, 'con_flor_falta')`, 'bg-rose-600 hover:bg-rose-500 text-white'));
+          }
+        }
+        bar.innerHTML = btns.join('');
+        return;
+      }
+
+      // Human needs to respond to ENVIDO
+      if (state.phase === 'ENVIDO_RESPONSE' && state.envido.responder === 0) {
+        setStatus(`IA cantó Envido (${state.envido.stake} pts). ¿Qué respondes?`);
+        if (canCallFlor(0)) {
+          btns.push(mkBtn('¡FLOR! (Anula Envido)', `callFlor(0)`, 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'));
+        }
+        btns.push(mkBtn('¡Quiero!', `respondEnvido(0, 'quiero')`, 'bg-emerald-500 hover:bg-emerald-400 text-stone-950'));
+        btns.push(mkBtn('No Quiero', `respondEnvido(0, 'no_quiero')`, 'bg-stone-600 hover:bg-stone-500 text-white'));
+        if (state.envido.level === 1) {
+          btns.push(mkBtn(`Envido (${state.envido.stake + 2} pts)`, `respondEnvido(0, 'envido_raise')`, 'bg-sky-500 hover:bg-sky-400 text-stone-950'));
+        }
+        if (state.envido.level < 3) {
+          btns.push(mkBtn(`Real Envido (${state.envido.stake + 3} pts)`, `respondEnvido(0, 'real_envido')`, 'bg-cyan-500 hover:bg-cyan-400 text-stone-950'));
+        }
+        if (state.envido.level < 4) {
+          btns.push(mkBtn(`Falta Envido (${getFaltaPoints()})`, `respondEnvido(0, 'falta_envido')`, 'bg-indigo-500 hover:bg-indigo-400 text-white'));
+        }
+        bar.innerHTML = btns.join('');
+        return;
+      }
+
+      // Human needs to respond to TRUCO
+      if (state.phase === 'TRUCO_RESPONSE' && state.truco.responder === 0) {
+        const callName = TRUCO_NAMES[state.truco.level];
+        setStatus(`IA cantó ${callName} (${state.truco.level + 1} pts). ¿Aceptas?`);
+        if (canCallFlor(0)) {
+          btns.push(mkBtn('¡FLOR!', `callFlor(0)`, 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'));
+        }
+        if (canCallEnvido(0)) {
+          btns.push(mkBtn('¡Envido está primero!', `callEnvido(0, 'envido')`, 'bg-sky-500 hover:bg-sky-400 text-stone-950'));
+        }
+        btns.push(mkBtn('¡Quiero!', `respondTruco(0, 'quiero')`, 'bg-emerald-500 hover:bg-emerald-400 text-stone-950'));
+        btns.push(mkBtn('No Quiero', `respondTruco(0, 'no_quiero')`, 'bg-stone-600 hover:bg-stone-500 text-white'));
+        if (state.truco.level < 3) {
+          const nextName = TRUCO_NAMES[state.truco.level + 1];
+          btns.push(mkBtn(nextName, `respondTruco(0, 'raise')`, 'bg-amber-500 hover:bg-amber-400 text-stone-950'));
+        }
+        bar.innerHTML = btns.join('');
+        return;
+      }
+
+      // Normal PLAY phase
+      const isMyTurn = state.phase === 'PLAY' && state.turnIndex === 0;
+      if (isMyTurn) {
+        setStatus('Tu turno — haz clic en una carta o realiza un canto.');
+      } else {
+        setStatus('Turno de la IA...');
+      }
+
+      const nextTrucoLabel = state.truco.level === 0 ? 'Truco (2)' : (state.truco.level === 1 ? 'Retruco (3)' : 'Vale 4 (4)');
+
+      btns.push(mkBtn('¡Flor!', `callFlor(0)`, 'bg-fuchsia-600 hover:bg-fuchsia-500 text-white', !canCallFlor(0)));
+      btns.push(mkBtn('Envido (2)', `callEnvido(0, 'envido')`, 'bg-sky-500 hover:bg-sky-400 text-stone-950', !canCallEnvido(0)));
+      btns.push(mkBtn('Real Envido (3)', `callEnvido(0, 'real')`, 'bg-cyan-500 hover:bg-cyan-400 text-stone-950', !canCallEnvido(0)));
+      btns.push(mkBtn(`Falta Envido`, `callEnvido(0, 'falta')`, 'bg-indigo-500 hover:bg-indigo-400 text-white', !canCallEnvido(0)));
+      btns.push(mkBtn(nextTrucoLabel, `callTrucoRaise(0)`, 'bg-amber-500 hover:bg-amber-400 text-stone-950', !canCallTrucoRaise(0)));
+      btns.push(mkBtn('Irse al Mazo', `foldHand(0)`, 'bg-rose-700 hover:bg-rose-600 text-white', !isMyTurn));
+
+      bar.innerHTML = btns.join('');
+    }
+
+    function renderAll() {
+      if (activeGame !== 'truco') return;
+      renderScoreboard();
+      renderMuestra();
+      renderHands();
+      renderTricks();
+      renderActionBar();
+    }
+
+    /*************************************************************************
+     * 10. CONGA ENGINE (50-Card Spanish Deck: 1..12 + 2 Comodines, Limit 100)
+     *************************************************************************/
+    const CONGA_LIMIT = 100;
+    const CONGA_CUT_MAX = 5;
+
+    const conga = {
+      scores: [0, 0],
+      roundNumber: 0,
+      manoIndex: 0,
+      deck: [],
+      pozo: [],
+      hands: [[], []],
+      turnIndex: 0,
+      // 'DRAW' | 'DISCARD' | 'ROUND_OVER' | 'MATCH_OVER'
+      phase: 'DRAW',
+      selectedIndex: null,
+      aiBusy: false,
+      aiTimer: null,
+      lastShowdown: null
+    };
+
+    let congaCardSeq = 1;
+    function createCongaDeck() {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (let value = 1; value <= 12; value++) {
+          deck.push({ id: congaCardSeq++, suit, value });
+        }
+      }
+      deck.push({ id: congaCardSeq++, suit: 'comodin', value: 1 });
+      deck.push({ id: congaCardSeq++, suit: 'comodin', value: 2 });
+
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function congaCardPoints(card) {
+      return card.suit === 'comodin' ? 25 : card.value;
+    }
+
+    /**
+     * Checks if an array of 3..7 cards forms a valid Conga meld (Trío or Escalera).
+     * Max 1 Comodín per meld.
+     */
+    function getCongaMeldType(cards) {
+      const n = cards.length;
+      if (n < 3 || n > 7) return null;
+
+      const comodines = cards.filter(c => c.suit === 'comodin');
+      if (comodines.length > 1) return null;
+
+      const normals = cards.filter(c => c.suit !== 'comodin');
+      if (normals.length < 2) return null;
+
+      // 1. Check Trío / Pierna (3 or 4 cards, same value, distinct suits)
+      if (n <= 4) {
+        const val = normals[0].value;
+        const sameVal = normals.every(c => c.value === val);
+        const suits = new Set(normals.map(c => c.suit));
+        if (sameVal && suits.size === normals.length) {
+          return 'trio';
+        }
+      }
+
+      // 2. Check Escalera (3..7 cards, same suit, consecutive values with at most 1 gap for comodín)
+      const suit = normals[0].suit;
+      if (normals.every(c => c.suit === suit)) {
+        const vals = normals.map(c => c.value).sort((a, b) => a - b);
+        let distinct = true;
+        for (let i = 1; i < vals.length; i++) {
+          if (vals[i] === vals[i - 1]) { distinct = false; break; }
+        }
+        if (distinct) {
+          const span = vals[vals.length - 1] - vals[0];
+          if (comodines.length === 0 && span === n - 1) return 'escalera';
+          if (comodines.length === 1 && span <= n - 1) return 'escalera';
+        }
+      }
+
+      return null;
+    }
+
+    /**
+     * Exact optimal solver for a 7-card Conga hand.
+     * Finds the disjoint set of valid melds that minimizes deadwood points.
+     */
+    function solveCongaHand(cards) {
+      const n = cards.length;
+      const validMelds = [];
+
+      // Enumerate all subsets of size 3..n via bitmask
+      const totalMasks = 1 << n;
+      for (let mask = 1; mask < totalMasks; mask++) {
+        // Count bits
+        let count = 0;
+        for (let b = 0; b < n; b++) if (mask & (1 << b)) count++;
+        if (count < 3) continue;
+
+        const subset = [];
+        for (let b = 0; b < n; b++) if (mask & (1 << b)) subset.push(cards[b]);
+        const type = getCongaMeldType(subset);
+        if (type) {
+          const isCongaReal = (count === 7 && type === 'escalera' && subset.every(c => c.suit !== 'comodin'));
+          validMelds.push({ mask, cards: subset, type, isCongaReal });
+        }
+      }
+
+      let best = {
+        melds: [],
+        deadwood: [...cards],
+        deadwoodPts: cards.reduce((s, c) => s + congaCardPoints(c), 0),
+        isCongaReal: false
+      };
+
+      const evaluateChoice = (chosenMelds, combinedMask) => {
+        const deadwood = [];
+        let pts = 0;
+        for (let b = 0; b < n; b++) {
+          if (!(combinedMask & (1 << b))) {
+            deadwood.push(cards[b]);
+            pts += congaCardPoints(cards[b]);
+          }
+        }
+        const isCongaReal = chosenMelds.length === 1 && chosenMelds[0].isCongaReal;
+        if (
+          (isCongaReal && !best.isCongaReal) ||
+          (isCongaReal === best.isCongaReal && (
+            pts < best.deadwoodPts ||
+            (pts === best.deadwoodPts && deadwood.length < best.deadwood.length)
+          ))
+        ) {
+          best = { melds: chosenMelds, deadwood, deadwoodPts: pts, isCongaReal };
+        }
+      };
+
+      // Single melds
+      for (let i = 0; i < validMelds.length; i++) {
+        evaluateChoice([validMelds[i]], validMelds[i].mask);
+        // Disjoint pairs of melds (max 2 melds in a 7-card hand)
+        for (let j = i + 1; j < validMelds.length; j++) {
+          if ((validMelds[i].mask & validMelds[j].mask) === 0) {
+            evaluateChoice([validMelds[i], validMelds[j]], validMelds[i].mask | validMelds[j].mask);
+          }
+        }
+      }
+
+      return best;
+    }
+
+    /**
+     * Given an 8-card hand, evaluates discarding each card and returns the best discard option.
+     */
+    function evaluateBestCongaDiscard(hand8) {
+      let bestChoice = null;
+      for (let i = 0; i < hand8.length; i++) {
+        const remaining = hand8.filter((_, idx) => idx !== i);
+        const sol = solveCongaHand(remaining);
+        if (
+          !bestChoice ||
+          (sol.isCongaReal && !bestChoice.sol.isCongaReal) ||
+          (sol.isCongaReal === bestChoice.sol.isCongaReal && (
+            sol.deadwoodPts < bestChoice.sol.deadwoodPts ||
+            (sol.deadwoodPts === bestChoice.sol.deadwoodPts && congaCardPoints(hand8[i]) > congaCardPoints(hand8[bestChoice.discardIdx]))
+          ))
+        ) {
+          bestChoice = { discardIdx: i, sol };
+        }
+      }
+      return bestChoice;
+    }
+
+    function showCongaAISpeech(text) {
+      const el = document.getElementById('conga-ai-speech');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function startNewCongaMatch() {
+      clearTimeout(conga.aiTimer);
+      conga.aiBusy = false;
+      conga.scores = [0, 0];
+      conga.roundNumber = 0;
+      conga.manoIndex = 0;
+      document.getElementById('action-log').innerHTML = '';
+      document.getElementById('match-over-modal').classList.add('hidden');
+      document.getElementById('match-over-modal').classList.remove('flex');
+      addLog('Nueva partida de <strong>Conga</strong> (baraja de 50 cartas, límite 100 pts).', 'system');
+      dealCongaRound(false);
+    }
+
+    function dealCongaRound(alternateMano = true) {
+      clearTimeout(conga.aiTimer);
+      conga.aiBusy = false;
+      if (alternateMano) conga.manoIndex = 1 - conga.manoIndex;
+      conga.roundNumber += 1;
+
+      conga.deck = createCongaDeck();
+      conga.hands = [[], []];
+      for (let i = 0; i < 7; i++) {
+        conga.hands[0].push(conga.deck.pop());
+        conga.hands[1].push(conga.deck.pop());
+      }
+      conga.pozo = [conga.deck.pop()];
+      conga.turnIndex = conga.manoIndex;
+      conga.phase = 'DRAW';
+      conga.selectedIndex = null;
+      conga.lastShowdown = null;
+
+      congaSortHand(0, 'meld', false);
+      document.getElementById('btn-conga-next-round').classList.add('hidden');
+      document.getElementById('conga-showdown').classList.add('hidden');
+
+      addLog(`<strong>Ronda #${conga.roundNumber}</strong> — Empieza ${conga.manoIndex === 0 ? 'Vos' : 'IA'}. Pozo inicial: <strong>${cardLabel(conga.pozo[0])}</strong>.`, 'system');
+      renderCongaAll();
+      checkCongaTurn();
+    }
+
+    function ensureCongaDeck() {
+      if (conga.deck.length > 0) return;
+      if (conga.pozo.length <= 1) return;
+      const top = conga.pozo.pop();
+      conga.deck = [...conga.pozo];
+      for (let i = conga.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [conga.deck[i], conga.deck[j]] = [conga.deck[j], conga.deck[i]];
+      }
+      conga.pozo = [top];
+      addLog('Se acabó el Mazo — se mezcló el Pozo nuevamente.', 'system');
+    }
+
+    function congaDrawFromDeck(playerIdx) {
+      if (activeGame !== 'conga' || conga.phase !== 'DRAW' || conga.turnIndex !== playerIdx) return;
+      ensureCongaDeck();
+      const card = conga.deck.pop();
+      if (!card) return;
+      conga.hands[playerIdx].push(card);
+      conga.phase = 'DISCARD';
+      conga.selectedIndex = playerIdx === 0 ? conga.hands[0].length - 1 : null;
+
+      addLog(`${playerIdx === 0 ? 'Vos robaste' : 'IA robó'} una carta del Mazo.`, playerIdx === 0 ? 'info' : 'ai');
+      if (playerIdx === 1) showCongaAISpeech('Robo del Mazo');
+
+      renderCongaAll();
+      checkCongaTurn();
+    }
+
+    function congaDrawFromPozo(playerIdx) {
+      if (activeGame !== 'conga' || conga.phase !== 'DRAW' || conga.turnIndex !== playerIdx) return;
+      if (conga.pozo.length === 0) return;
+      const card = conga.pozo.pop();
+      conga.hands[playerIdx].push(card);
+      conga.phase = 'DISCARD';
+      conga.selectedIndex = playerIdx === 0 ? conga.hands[0].length - 1 : null;
+
+      addLog(`${playerIdx === 0 ? 'Vos levantaste' : 'IA levantó'} <strong>${cardLabel(card)}</strong> del Pozo.`, playerIdx === 0 ? 'call' : 'ai');
+      if (playerIdx === 1) showCongaAISpeech(`Tomo ${cardLabel(card)}`);
+
+      renderCongaAll();
+      checkCongaTurn();
+    }
+
+    function congaSelectCard(idx) {
+      if (activeGame !== 'conga' || conga.turnIndex !== 0 || conga.phase !== 'DISCARD') return;
+      conga.selectedIndex = (conga.selectedIndex === idx) ? null : idx;
+      renderCongaAll();
+    }
+
+    function congaDiscard(playerIdx, cardIdx) {
+      if (activeGame !== 'conga' || conga.phase !== 'DISCARD' || conga.turnIndex !== playerIdx) return;
+      if (cardIdx === null || cardIdx < 0 || cardIdx >= conga.hands[playerIdx].length) return;
+
+      const [card] = conga.hands[playerIdx].splice(cardIdx, 1);
+      conga.pozo.push(card);
+      conga.selectedIndex = null;
+      conga.turnIndex = 1 - playerIdx;
+      conga.phase = 'DRAW';
+
+      addLog(`${playerIdx === 0 ? 'Vos descartaste' : 'IA descartó'} <strong>${cardLabel(card)}</strong>.`, playerIdx === 0 ? 'info' : 'ai');
+      renderCongaAll();
+      checkCongaTurn();
+    }
+
+    /**
+     * Cut (Cortar) with a chosen discard card when remaining 7 cards have <= 5 deadwood pts.
+     */
+    function congaCut(playerIdx, discardIdx) {
+      if (activeGame !== 'conga' || conga.phase !== 'DISCARD' || conga.turnIndex !== playerIdx) return;
+      if (discardIdx === null || discardIdx < 0 || discardIdx >= conga.hands[playerIdx].length) return;
+
+      const remaining = conga.hands[playerIdx].filter((_, i) => i !== discardIdx);
+      const cutterSol = solveCongaHand(remaining);
+      if (cutterSol.deadwoodPts > CONGA_CUT_MAX) return;
+
+      const [cutCard] = conga.hands[playerIdx].splice(discardIdx, 1);
+      conga.pozo.push(cutCard);
+      conga.selectedIndex = null;
+
+      const oppIdx = 1 - playerIdx;
+      const oppSol = solveCongaHand(conga.hands[oppIdx]);
+
+      // Lay-off (Acomodar cartas) if cutter did NOT close with 0 deadwood (-10) or Conga Real
+      const laidOff = [];
+      const cutterMeldsCopy = cutterSol.melds.map(m => ({ ...m, cards: [...m.cards] }));
+      let oppRemainingDeadwood = [...oppSol.deadwood];
+
+      if (cutterSol.deadwoodPts > 0 && !cutterSol.isCongaReal) {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (let i = 0; i < oppRemainingDeadwood.length; i++) {
+            const c = oppRemainingDeadwood[i];
+            let placed = false;
+            for (const meld of cutterMeldsCopy) {
+              if (getCongaMeldType([...meld.cards, c])) {
+                meld.cards.push(c);
+                laidOff.push(c);
+                oppRemainingDeadwood.splice(i, 1);
+                placed = true;
+                changed = true;
+                break;
+              }
+            }
+            if (placed) break;
+          }
+        }
+      }
+
+      const oppPts = oppRemainingDeadwood.reduce((s, c) => s + congaCardPoints(c), 0);
+      let cutterDelta = cutterSol.deadwoodPts;
+      let cutLabel = `Cortó con ${cutterSol.deadwoodPts} pts`;
+
+      if (cutterSol.isCongaReal) {
+        cutLabel = '¡CONGA REAL! (Escalera de 7 pura)';
+        cutterDelta = 0;
+      } else if (cutterSol.deadwoodPts === 0) {
+        cutLabel = '¡Cerró con -10!';
+        cutterDelta = -10;
+      }
+
+      if (playerIdx === 1) showCongaAISpeech(cutterSol.isCongaReal ? '¡CONGA REAL!' : (cutterDelta === -10 ? '¡Corto con -10!' : `¡Corto con ${cutterDelta}!`));
+
+      conga.scores[playerIdx] += cutterDelta;
+      if (!cutterSol.isCongaReal) {
+        conga.scores[oppIdx] += oppPts;
+      }
+
+      conga.phase = 'ROUND_OVER';
+      conga.lastShowdown = {
+        cutter: playerIdx,
+        cutLabel,
+        cutterDelta,
+        cutterSol,
+        oppIdx,
+        oppPts,
+        oppSol,
+        laidOff,
+        oppRemainingDeadwood
+      };
+
+      const cutterName = playerIdx === 0 ? 'Vos' : 'IA';
+      const oppName = oppIdx === 0 ? 'Vos' : 'IA';
+      addLog(`<strong>${cutterName} ${cutLabel}</strong> (${cutterDelta >= 0 ? '+' : ''}${cutterDelta} pts). ${oppName} suma <strong>+${oppPts} pts</strong>${laidOff.length ? ` (acomodó ${laidOff.length} carta${laidOff.length > 1 ? 's' : ''})` : ''}.`, playerIdx === 0 ? 'win' : 'ai');
+
+      // Check match end (Conga Real or > 100 pts)
+      if (cutterSol.isCongaReal) {
+        conga.phase = 'MATCH_OVER';
+        showCongaMatchOver(playerIdx, `${cutterName} hizo ¡Conga Real!`);
+      } else if (conga.scores[0] > CONGA_LIMIT || conga.scores[1] > CONGA_LIMIT) {
+        conga.phase = 'MATCH_OVER';
+        let winner = 0;
+        if (conga.scores[0] > CONGA_LIMIT && conga.scores[1] > CONGA_LIMIT) {
+          winner = conga.scores[0] < conga.scores[1] ? 0 : 1;
+        } else {
+          winner = conga.scores[0] > CONGA_LIMIT ? 1 : 0;
+        }
+        showCongaMatchOver(winner, `Marcador final: Vos ${conga.scores[0]} — IA ${conga.scores[1]}`);
+      } else {
+        document.getElementById('btn-conga-next-round').classList.remove('hidden');
+      }
+
+      renderCongaAll();
+    }
+
+    function showCongaMatchOver(winnerIdx, subText) {
+      const modal = document.getElementById('match-over-modal');
+      document.getElementById('match-winner-icon').textContent = winnerIdx === 0 ? '🏆' : '🤖';
+      document.getElementById('match-winner-title').textContent = winnerIdx === 0 ? '¡Ganaste la Conga!' : 'La IA ganó la Conga';
+      document.getElementById('match-winner-sub').textContent = subText;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function congaSortHand(playerIdx, mode = 'meld', rerender = true) {
+      const hand = conga.hands[playerIdx];
+      if (mode === 'value') {
+        hand.sort((a, b) => (a.suit === 'comodin' ? 99 : a.value) - (b.suit === 'comodin' ? 99 : b.value) || a.suit.localeCompare(b.suit));
+      } else if (mode === 'suit') {
+        const order = { oros: 0, copas: 1, espadas: 2, bastos: 3, comodin: 4 };
+        hand.sort((a, b) => order[a.suit] - order[b.suit] || a.value - b.value);
+      } else {
+        // Group melded cards first, then deadwood sorted by value
+        const sol = hand.length === 7 ? solveCongaHand(hand) : evaluateBestCongaDiscard(hand).sol;
+        const ordered = [];
+        for (const m of sol.melds) {
+          const sortedMeld = [...m.cards].sort((a, b) => (a.suit === 'comodin' ? 99 : a.value) - (b.suit === 'comodin' ? 99 : b.value));
+          ordered.push(...sortedMeld);
+        }
+        const inMelds = new Set(ordered.map(c => c.id));
+        const rest = hand.filter(c => !inMelds.has(c.id)).sort((a, b) => congaCardPoints(a) - congaCardPoints(b));
+        conga.hands[playerIdx] = [...ordered, ...rest];
+      }
+      conga.selectedIndex = null;
+      if (rerender) renderCongaAll();
+    }
+
+    function checkCongaTurn() {
+      if (activeGame !== 'conga') return;
+      if (conga.phase === 'ROUND_OVER' || conga.phase === 'MATCH_OVER') return;
+      if (conga.turnIndex === 1 && !conga.aiBusy) {
+        conga.aiBusy = true;
+        conga.aiTimer = setTimeout(() => {
+          conga.aiBusy = false;
+          runCongaAITurn();
+        }, 700);
+      }
+    }
+
+    function runCongaAITurn() {
+      if (activeGame !== 'conga' || conga.turnIndex !== 1) return;
+      if (conga.phase === 'DRAW') {
+        const aiHand = conga.hands[1];
+        const currentSol = solveCongaHand(aiHand);
+        const topPozo = conga.pozo[conga.pozo.length - 1];
+
+        if (topPozo) {
+          const withPozo = evaluateBestCongaDiscard([...aiHand, topPozo]);
+          // Take from Pozo if it lets us cut immediately or reduces deadwood by >= 4 pts
+          if (
+            withPozo.sol.isCongaReal ||
+            withPozo.sol.deadwoodPts <= CONGA_CUT_MAX ||
+            (currentSol.deadwoodPts - withPozo.sol.deadwoodPts >= 4 && withPozo.discardIdx !== aiHand.length)
+          ) {
+            return congaDrawFromPozo(1);
+          }
+        }
+        return congaDrawFromDeck(1);
+      }
+
+      if (conga.phase === 'DISCARD') {
+        const best = evaluateBestCongaDiscard(conga.hands[1]);
+        if (best.sol.isCongaReal || best.sol.deadwoodPts <= CONGA_CUT_MAX) {
+          return congaCut(1, best.discardIdx);
+        }
+        return congaDiscard(1, best.discardIdx);
+      }
+    }
+
+    function renderCongaScoreboard() {
+      document.getElementById('score-p0-num').textContent = conga.scores[0];
+      document.getElementById('score-p1-num').textContent = conga.scores[1];
+      document.getElementById('score-p0-target').textContent = '/100';
+      document.getElementById('score-p1-target').textContent = '/100';
+      document.getElementById('score-p0-phase').textContent = conga.scores[0] <= 100 ? `Quedan ${100 - conga.scores[0]}` : 'Eliminado';
+      document.getElementById('score-p1-phase').textContent = conga.scores[1] <= 100 ? `Quedan ${100 - conga.scores[1]}` : 'Eliminado';
+
+      document.getElementById('mano-badge').textContent = `Turno: ${conga.turnIndex === 0 ? 'Vos' : 'IA'}`;
+      document.getElementById('hand-counter').textContent = `Ronda #${conga.roundNumber}`;
+      document.getElementById('truco-stake-pill').innerHTML = `Corte máx: <strong>≤ 5 pts</strong>`;
+      document.getElementById('envido-stake-pill').textContent = `Mazo: ${conga.deck.length} cartas`;
+    }
+
+    function renderCongaAll() {
+      if (activeGame !== 'conga') return;
+      renderCongaScoreboard();
+
+      // Piles
+      document.getElementById('conga-deck-count').textContent = conga.deck.length;
+      document.getElementById('conga-pozo-count').textContent = conga.pozo.length;
+
+      const canDraw = conga.phase === 'DRAW' && conga.turnIndex === 0;
+      const mazoSlot = document.getElementById('conga-mazo-slot');
+      mazoSlot.innerHTML = renderCardBackHTML(false).replace(
+        'class="playing-card ',
+        `class="playing-card ${canDraw ? 'playable ring-2 ring-emerald-400/70' : ''} `
+      );
+
+      const pozoSlot = document.getElementById('conga-pozo-slot');
+      const topPozo = conga.pozo[conga.pozo.length - 1];
+      pozoSlot.innerHTML = topPozo
+        ? renderCardFaceHTML(topPozo, { small: false, playable: canDraw, extraClass: canDraw ? 'ring-2 ring-amber-400/80' : '' })
+        : `<div class="playing-card border-2 border-dashed border-white/25 bg-black/20 flex items-center justify-center text-[10px] text-white/40">Vacío</div>`;
+
+      // AI Hand (revealed in Debug Mode or Round Over)
+      const revealAI = state.debugMode || conga.phase === 'ROUND_OVER' || conga.phase === 'MATCH_OVER';
+      const aiSol = conga.hands[1].length === 7 ? solveCongaHand(conga.hands[1]) : null;
+      const aiMeldMap = new Map();
+      if (aiSol) {
+        aiSol.melds.forEach((m, idx) => m.cards.forEach(c => aiMeldMap.set(c.id, idx + 1)));
+      }
+      document.getElementById('conga-ai-hand').innerHTML = conga.hands[1].map(card => {
+        if (!revealAI) return renderCardBackHTML(true);
+        const mNum = aiMeldMap.get(card.id);
+        const badge = mNum
+          ? `<span class="absolute top-0.5 right-0.5 ${mNum === 1 ? 'bg-emerald-400' : 'bg-sky-400'} text-stone-950 text-[7px] font-extrabold px-1 py-0.5 rounded leading-none">J${mNum}</span>`
+          : '';
+        return renderCardFaceHTML(card, { small: true, topBadge: badge });
+      }).join('');
+
+      const aiDebugEl = document.getElementById('conga-ai-debug');
+      const debugDealBtn = document.getElementById('btn-conga-debug-deal');
+      if (state.debugMode && aiSol) {
+        aiDebugEl.textContent = `Sueltas IA: ${aiSol.deadwoodPts} pts`;
+        aiDebugEl.classList.remove('hidden');
+        debugDealBtn.classList.remove('hidden');
+      } else {
+        aiDebugEl.classList.add('hidden');
+        debugDealBtn.classList.add('hidden');
+      }
+
+      // Human Hand + Live Meld Analysis
+      const humanHand = conga.hands[0];
+      let humanSol = null;
+      let selectedCutSol = null;
+      if (humanHand.length === 7) {
+        humanSol = solveCongaHand(humanHand);
+      } else if (humanHand.length === 8) {
+        if (conga.selectedIndex !== null && conga.selectedIndex < humanHand.length) {
+          const rem = humanHand.filter((_, i) => i !== conga.selectedIndex);
+          selectedCutSol = solveCongaHand(rem);
+          humanSol = selectedCutSol;
+        } else {
+          humanSol = evaluateBestCongaDiscard(humanHand).sol;
+        }
+      }
+
+      const humanMeldMap = new Map();
+      if (humanSol) {
+        humanSol.melds.forEach((m, idx) => m.cards.forEach(c => humanMeldMap.set(c.id, idx + 1)));
+      }
+
+      const deadwoodBadge = document.getElementById('conga-human-deadwood');
+      if (humanSol) {
+        if (humanSol.isCongaReal) {
+          deadwoodBadge.textContent = '¡CONGA REAL! (0 pts)';
+        } else if (humanSol.deadwoodPts === 0) {
+          deadwoodBadge.textContent = '¡Todas ligadas! (-10 pts)';
+        } else {
+          deadwoodBadge.textContent = `Sueltas: ${humanSol.deadwoodPts} pts`;
+        }
+      }
+
+      const canSelect = conga.phase === 'DISCARD' && conga.turnIndex === 0;
+      document.getElementById('conga-human-hand').innerHTML = humanHand.map((card, idx) => {
+        const isSel = canSelect && conga.selectedIndex === idx;
+        const mNum = humanMeldMap.get(card.id);
+        const badge = mNum
+          ? `<span class="absolute top-0.5 right-0.5 ${mNum === 1 ? 'bg-emerald-400' : 'bg-sky-400'} text-stone-950 text-[8px] font-extrabold px-1 py-0.5 rounded shadow leading-none">J${mNum}</span>`
+          : '';
+        return renderCardFaceHTML(card, {
+          small: false,
+          playable: canSelect,
+          extraClass: isSel ? 'conga-selected' : '',
+          topBadge: badge,
+          onClickAttr: canSelect ? `onclick="congaSelectCard(${idx})"` : ''
+        });
+      }).join('');
+
+      // Status & Showdown Box
+      const statusEl = document.getElementById('conga-status-pill');
+      const showdownEl = document.getElementById('conga-showdown');
+      if (conga.phase === 'ROUND_OVER' || conga.phase === 'MATCH_OVER') {
+        const s = conga.lastShowdown;
+        if (s) {
+          const cutterName = s.cutter === 0 ? 'Vos' : 'IA';
+          const oppName = s.oppIdx === 0 ? 'Vos' : 'IA';
+          statusEl.innerHTML = `<strong>${cutterName}</strong> ${s.cutLabel}.`;
+          showdownEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-1.5">
+              <span class="font-bold text-amber-300">Resumen de Ronda #${conga.roundNumber}</span>
+              <span class="text-stone-400">Marcador: Vos ${conga.scores[0]} — IA ${conga.scores[1]}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="bg-stone-900/90 rounded-xl p-2 border border-stone-800">
+                <div class="font-bold text-emerald-300">${cutterName}: ${s.cutterDelta >= 0 ? '+' : ''}${s.cutterDelta} pts</div>
+                <div class="text-[11px] text-stone-400">${s.cutterSol.melds.length} juego(s) armado(s) • ${s.cutterSol.deadwood.length} suelta(s)</div>
+              </div>
+              <div class="bg-stone-900/90 rounded-xl p-2 border border-stone-800">
+                <div class="font-bold text-rose-300">${oppName}: +${s.oppPts} pts</div>
+                <div class="text-[11px] text-stone-400">${s.oppSol.melds.length} juego(s) • ${s.laidOff.length} acomodada(s) • ${s.oppRemainingDeadwood.length} suelta(s)</div>
+              </div>
+            </div>
+          `;
+          showdownEl.classList.remove('hidden');
+        }
+      } else {
+        showdownEl.classList.add('hidden');
+        if (conga.turnIndex === 1) {
+          statusEl.textContent = 'Turno de la IA...';
+        } else if (conga.phase === 'DRAW') {
+          statusEl.textContent = 'Tu turno — haz clic en el Mazo o en el Pozo para robar una carta.';
+        } else {
+          statusEl.textContent = 'Elige una carta de tu mano para Descartar o Cortar (≤ 5 pts).';
+        }
+      }
+
+      // Conga Action Bar
+      const bar = document.getElementById('conga-action-bar');
+      const btns = [];
+      const mkBtn = (label, onClick, styleClass, disabled = false) =>
+        `<button onclick="${onClick}" ${disabled ? 'disabled' : ''} class="btn-game px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold ${styleClass}">${label}</button>`;
+
+      const canDiscard = conga.phase === 'DISCARD' && conga.turnIndex === 0 && conga.selectedIndex !== null;
+      const canCut = canDiscard && selectedCutSol && selectedCutSol.deadwoodPts <= CONGA_CUT_MAX;
+      const cutBtnLabel = canCut
+        ? (selectedCutSol.isCongaReal ? '¡CONGA REAL!' : (selectedCutSol.deadwoodPts === 0 ? '¡Cortar (-10)!' : `¡Cortar (${selectedCutSol.deadwoodPts} pts)!`))
+        : 'Cortar (≤ 5)';
+
+      btns.push(mkBtn('Descartar', `congaDiscard(0, conga.selectedIndex)`, 'bg-sky-500 hover:bg-sky-400 text-stone-950', !canDiscard));
+      btns.push(mkBtn(cutBtnLabel, `congaCut(0, conga.selectedIndex)`, 'bg-amber-500 hover:bg-amber-400 text-stone-950', !canCut));
+      btns.push(`<span class="h-5 w-px bg-white/15 mx-1 hidden sm:inline-block"></span>`);
+      btns.push(mkBtn('Auto-Ligar', `congaSortHand(0, 'meld')`, 'bg-emerald-700 hover:bg-emerald-600 text-white'));
+      btns.push(mkBtn('Por Número', `congaSortHand(0, 'value')`, 'bg-stone-700 hover:bg-stone-600 text-stone-100'));
+      btns.push(mkBtn('Por Palo', `congaSortHand(0, 'suit')`, 'bg-stone-700 hover:bg-stone-600 text-stone-100'));
+
+      bar.innerHTML = btns.join('');
+    }
+
+    /*************************************************************************
+     * 11. GAME SWITCHER, EVENT LISTENERS & INIT
+     *************************************************************************/
+    function switchGame(game) {
+      if (activeGame === game) return;
+      clearTimeout(state.aiTimer);
+      clearTimeout(conga.aiTimer);
+      state.aiBusy = false;
+      conga.aiBusy = false;
+
+      activeGame = game;
+      const isTruco = game === 'truco';
+
+      document.getElementById('truco-view').classList.toggle('hidden', !isTruco);
+      document.getElementById('conga-view').classList.toggle('hidden', isTruco);
+
+      const tabTruco = document.getElementById('tab-truco');
+      const tabConga = document.getElementById('tab-conga');
+      tabTruco.className = isTruco
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-500 text-stone-950 shadow'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-300 hover:text-white';
+      tabConga.className = !isTruco
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-500 text-stone-950 shadow'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-stone-300 hover:text-white';
+
+      document.getElementById('rules-modal-title').textContent = isTruco ? 'Reglas — Truco Uruguayo' : 'Reglas — Conga (Uruguay)';
+      document.getElementById('rules-truco-content').classList.toggle('hidden', !isTruco);
+      document.getElementById('rules-conga-content').classList.toggle('hidden', isTruco);
+
+      document.getElementById('match-over-modal').classList.add('hidden');
+      document.getElementById('match-over-modal').classList.remove('flex');
+
+      if (isTruco) {
+        renderAll();
+        checkTurn();
+      } else {
+        if (conga.roundNumber === 0) {
+          startNewCongaMatch();
+        } else {
+          renderCongaAll();
+          checkCongaTurn();
+        }
+      }
+    }
+
+    document.getElementById('debug-toggle').addEventListener('change', (e) => {
+      state.debugMode = e.target.checked;
+      if (activeGame === 'truco') renderAll();
+      else renderCongaAll();
+    });
+
+    const handleNewMatch = () => {
+      if (activeGame === 'truco') startNewMatch();
+      else startNewCongaMatch();
+    };
+
+    document.getElementById('btn-new-game').addEventListener('click', handleNewMatch);
+    document.getElementById('btn-play-again').addEventListener('click', handleNewMatch);
+    document.getElementById('btn-next-hand').addEventListener('click', () => dealNewHand(true));
+    document.getElementById('btn-debug-deal').addEventListener('click', () => dealNewHand(true));
+
+    // Rules modal
+    const rulesModal = document.getElementById('rules-modal');
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      rulesModal.classList.remove('hidden');
+      rulesModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-rules').addEventListener('click', () => {
+      rulesModal.classList.add('hidden');
+      rulesModal.classList.remove('flex');
+    });
+    rulesModal.addEventListener('click', (e) => {
+      if (e.target === rulesModal) {
+        rulesModal.classList.add('hidden');
+        rulesModal.classList.remove('flex');
+      }
+    });
+
+    // Mobile log toggle
+    document.getElementById('btn-toggle-log').addEventListener('click', (e) => {
+      const logEl = document.getElementById('action-log');
+      logEl.classList.toggle('hidden');
+      e.target.textContent = logEl.classList.contains('hidden') ? 'Mostrar' : 'Ocultar';
+    });
+
+    // Boot game
+    window.onload = () => {
+      startNewMatch();
+    };
+  </script>
+</body>
+</html>

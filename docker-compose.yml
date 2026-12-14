@@ -1,0 +1,9 @@
+services:
+  rou-cartas:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: RoU-Cartas
+    ports:
+      - "8188:80"
+    restart: unless-stopped
