@@ -1,6 +1,6 @@
 /**
  * RoU-Cartas — Tute Clásico (js/tuteclasico.js)
- * Based on Wikipedia Tute rules:
+ * Based on Wikipedia Tute rules today:
  *  - 2P (Tute Habanero): 8 cards dealt each, pinte placed under draw pile; free play while deck has cards,
  *    strict follow-suit/montar/fallar/pisar once deck is depleted, pinte exchange (7 or 2).
  *  - 4P (Tute por Parejas: Vos+IA Norte vs IA Oeste+IA Este): 10 cards each (all 40 dealt), last card sets trump,
