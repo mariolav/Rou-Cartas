@@ -2,3 +2,6 @@
 Thumbs.db
 *.log
 *.tmp
+deploy.py
+Deploy.sh
+.github_token
